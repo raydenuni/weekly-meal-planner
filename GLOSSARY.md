@@ -11,11 +11,11 @@ The group of people who share one week plan.
 _Avoid_: Family account, team, group
 
 **Profile**:
-One household member's ratings and food preferences.
+One household member's ratings, food preferences and allergies, kept up to date by the adults. A profile is not a login.
 _Avoid_: User, account
 
 **Rating**:
-One profile's opinion of a meal.
+One household member's opinion of a meal, recorded by any adult.
 _Avoid_: Score, review, vote
 
 ### Food

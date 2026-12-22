@@ -10,16 +10,16 @@ Deciding what a vegetarian household will eat each week takes effort, and it's e
 
 ## Solution
 
-A phone-first website that drafts a week plan from the household's own recipes and quick meals. It favours meals people rate well and haven't eaten lately, and gives a short reason for each pick. The household pins what it likes, rerolls the rest, and approves the plan. The app then produces a shopping list to check and copy.
+A phone-first website that drafts a week plan from the household's own recipes and quick meals. It favours meals people rate well and haven't eaten lately, and gives a short reason for each pick. The adults pin what they like, reroll the rest, and approve the plan. Only adults use the app; they record ratings and preferences for everyone, kids included. The app then produces a shopping list to check and copy.
 
 ## User Stories
 
 ### Signing in and profiles
 
-1. As a household member, I want one shared household login, so that nobody has to manage separate accounts.
+1. As an adult, I want one login shared by the adults, so that nobody has to manage separate accounts.
 2. As a household member, I want to stay signed in on my phone, so that the plan is quick to open.
-3. As a household member, I want to choose whose profile I'm using, so that ratings go to the right person.
-4. As a parent, I want to create a profile with just a first name or nickname, so that kids can take part without giving personal details.
+3. As an adult, I want to record ratings and preferences for any profile without switching between people, so that I can enter everyone's opinions in one go.
+4. As a parent, I want to create a profile with just a first name or nickname, so that kids' tastes count without storing personal details or giving them access.
 5. As a household member, I want to edit or remove a profile, so that the household stays up to date.
 6. As a household member, I want to record ingredients I like or dislike, so that suggestions suit me.
 7. As a household member, I want to record allergies separately from dislikes, so that they are always respected.
@@ -51,8 +51,8 @@ A phone-first website that drafts a week plan from the household's own recipes a
 
 ### Ratings
 
-27. As a household member, I want to rate a meal thumbs up, okay or thumbs down, so that rating takes one tap.
-28. As a household member, I want to change my rating, so that it reflects what I think now.
+27. As an adult, I want to rate a meal thumbs up, okay or thumbs down for each person on one screen, so that each rating takes one tap.
+28. As an adult, I want to change or clear anyone's rating, so that it reflects what they think now.
 29. As a household member, I want to see everyone's ratings for a meal, so that we can choose fairly.
 30. As a household member, I want a thumbs down to make a meal less likely without banning it, so that one person can't veto everything.
 31. As a person with an allergy, I want meals containing that allergen never suggested, so that I can rely on the plan.
@@ -122,7 +122,8 @@ A phone-first website that drafts a week plan from the household's own recipes a
 - **Meal history:** derived from approved plans plus skips and replacements. Drafts never count as eaten.
 - **Leftovers:** Monday's leftover lunch looks back to Sunday's dinner in the previous week plan.
 - **Shopping list grouping:** by ingredient name, with amounts listed side by side. Units aren't converted or added up.
-- **Sign-in:** one household password, stored hashed, with limits on repeated attempts and a long-lived secure session. HTTPS only.
+- **Users:** only adults use the app. Profiles describe people and aren't logins. There is no "current profile", and any adult can edit any profile. The app doesn't record which adult made a change.
+- **Sign-in:** one password shared by the adults, stored hashed, with limits on repeated attempts and a long-lived secure session. HTTPS only.
 - **Main modules:** recipe source, recipe review, planner, meal history, shopping list, and profiles. The planner takes its data, the current date and its randomness as inputs, so its results can be reproduced.
 
 ## Testing Decisions
@@ -130,7 +131,7 @@ A phone-first website that drafts a week plan from the household's own recipes a
 - A good test describes what a household member sees or can do, and survives a rewrite of the internals.
 - **One main seam: the app's HTTP interface.** Tests send requests and check the resulting pages and later behaviour, using a real test database.
 - Three things are replaced at the edges: Google Drive with a fake folder, the clock with a fixed date, and randomness with a fixed seed.
-- Behaviour to cover: allergy exclusion, the review gate, meat flags and swaps, pins surviving rerolls, small collections, skipped meals, Monday leftovers, failed refreshes, and list edits surviving plan changes.
+- Behaviour to cover: rating a meal for several profiles from one screen, allergy exclusion, the review gate, meat flags and swaps, pins surviving rerolls, small collections, skipped meals, Monday leftovers, failed refreshes, and list edits surviving plan changes.
 - Suggestion tests check tendencies and hard rules, not exact scores.
 - Test recipes are invented in the style of the real ones: loose amounts, notes mixed with steps, and one with no ingredient list. No real household data goes in the repository.
 - There are no earlier tests in this codebase to follow.
@@ -142,7 +143,7 @@ A phone-first website that drafts a week plan from the household's own recipes a
 - Editing Drive documents from the app.
 - Planning breakfasts and snacks, beyond storing those recipe types.
 - Nutrition, budgets, pantry stock and scaling recipes by number of people.
-- Separate logins, permissions or more than one household.
+- Access for children, separate logins, permissions or more than one household.
 - Calendar or Todoist connections, notifications and offline use.
 
 ## Further Notes
