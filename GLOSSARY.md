@@ -44,6 +44,14 @@ _Avoid_: Custom meal, placeholder
 One weekday lunch shared by all the kids, assembled from simple items rather than a recipe.
 _Avoid_: Lunchbox, snack
 
+**Leftovers**:
+The previous night's dinner, eaten again as a lunch or dinner.
+_Avoid_: Extras, second serving
+
+**Review**:
+A person's confirmation of a recipe's type, ingredients and vegetarian swaps, needed before it can be suggested.
+_Avoid_: Approval, rating
+
 ### Planning
 
 **Week plan**:
@@ -61,3 +69,11 @@ _Avoid_: Shuffle, regenerate, refresh
 **Meal history**:
 The record of which meals the household actually ate, and when.
 _Avoid_: Log, past plans
+
+**Approve**:
+To mark a week plan as final, which makes its shopping list ready.
+_Avoid_: Publish, confirm, submit
+
+**Shopping list**:
+The ingredients needed for an approved week plan, plus any extras people add.
+_Avoid_: Grocery list, basket
