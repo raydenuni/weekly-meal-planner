@@ -18,11 +18,33 @@ _Avoid_: User, account
 One profile's opinion of a meal.
 _Avoid_: Score, review, vote
 
-### Planning
+### Food
 
 **Recipe**:
 Written instructions for one dish, kept in the household's Google Drive folder. Not every recipe is a full meal.
 _Avoid_: Meal, dish
+
+**Meal**:
+Something the household can plan and eat: a main, with or without a side, or a quick meal.
+_Avoid_: Dish, food
+
+**Main**:
+A recipe substantial enough to be a dinner on its own.
+_Avoid_: Entree, full meal
+
+**Side**:
+A recipe that accompanies a main and is never planned as a dinner alone.
+_Avoid_: Extra, accompaniment
+
+**Quick meal**:
+A meal with a name and a few ingredients to buy, but no recipe.
+_Avoid_: Custom meal, placeholder
+
+**Kids' lunch**:
+One weekday lunch shared by all the kids, assembled from simple items rather than a recipe.
+_Avoid_: Lunchbox, snack
+
+### Planning
 
 **Week plan**:
 The dinners and lunches chosen for one week.
@@ -35,3 +57,7 @@ _Avoid_: Lock, save, favourite
 **Reroll**:
 To replace the unpinned meals in the week plan with new suggestions.
 _Avoid_: Shuffle, regenerate, refresh
+
+**Meal history**:
+The record of which meals the household actually ate, and when.
+_Avoid_: Log, past plans
