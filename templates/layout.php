@@ -10,11 +10,17 @@
     <link rel="stylesheet" href="/assets/app.css">
 </head>
 <body>
+<?php if ($signedIn ?? true): ?>
+    <nav>
+        <a href="/">Home</a>
+        <a href="/profiles">Profiles</a>
+    </nav>
+<?php endif ?>
     <main>
         <h1><?= $e($title) ?></h1>
 <?= $content ?>
     </main>
-<?php if ($signedIn ?? false): ?>
+<?php if ($signedIn ?? true): ?>
     <footer>
         <form method="post" action="/sign-out"><button class="quiet">Sign out</button></form>
     </footer>

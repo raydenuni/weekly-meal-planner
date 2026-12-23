@@ -12,11 +12,11 @@ final readonly class Page
     public string $body;
 
     /** @param list<string> $headerLines */
-    public function __construct(public array $headerLines, string $body)
+    public function __construct(public array $headerLines, public string $html)
     {
         preg_match('~^HTTP/\S+ (\d+)~', $headerLines[0], $match);
         $this->status = (int) $match[1];
-        $this->body = html_entity_decode($body, ENT_QUOTES | ENT_HTML5);
+        $this->body = html_entity_decode($html, ENT_QUOTES | ENT_HTML5);
     }
 
     /** @return list<string> */

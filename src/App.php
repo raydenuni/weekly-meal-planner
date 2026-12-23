@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace MealPlanner;
 
+use PDO;
+
 /** Turns a request into a page. */
 final class App
 {
@@ -17,16 +19,18 @@ final class App
                 return Response::page('message', [
                     'title' => "That didn't work",
                     'message' => "The request didn't come from this app. Go back, reload the page and try again.",
+                    'signedIn' => false,
                 ], 403);
             }
             $config = Config::load();
-            return $this->route($request, new SignIn(Database::connect($config), $config->now()));
+            $database = Database::connect($config);
+            return $this->route($request, new SignIn($database, $config->now()), $database);
         } catch (\Throwable $e) {
             return $this->error($e);
         }
     }
 
-    private function route(Request $request, SignIn $signIn): Response
+    private function route(Request $request, SignIn $signIn, PDO $database): Response
     {
         $action = "$request->method $request->path";
         $token = $request->cookie(self::COOKIE);
@@ -43,29 +47,40 @@ final class App
             return Response::redirect('/sign-in')->withHeader(self::cookie('', 0));
         }
 
-        $response = $this->signedInPage($action);
+        $response = $this->signedInPage($request, $database);
         return $signIn->renew($token)
             ? $response->withHeader(self::cookie($token, SignIn::SESSION_DAYS))
             : $response;
     }
 
-    private function signedInPage(string $action): Response
+    private function signedInPage(Request $request, PDO $database): Response
     {
-        return match ($action) {
-            'GET /' => Response::page('home', ['title' => 'Weekly meal planner', 'signedIn' => true]),
-            'GET /sign-in', 'POST /sign-in' => Response::redirect('/'),
-            default => Response::page('message', [
+        $routes = [
+            'GET /' => fn () => Response::page('home', ['title' => 'Weekly meal planner']),
+            'GET /sign-in' => fn () => Response::redirect('/'),
+            'POST /sign-in' => fn () => Response::redirect('/'),
+            ...(new ProfilePages(new Profiles($database)))->routes(),
+        ];
+        try {
+            foreach ($routes as $route => $handler) {
+                $pattern = '~^' . str_replace('{id}', '(\d{1,9})', $route) . '$~D';
+                if (preg_match($pattern, "$request->method $request->path", $match)) {
+                    return $handler($request, ...array_map(intval(...), array_slice($match, 1)));
+                }
+            }
+            throw new NotFound('No such address.');
+        } catch (NotFound) {
+            return Response::page('message', [
                 'title' => 'Page not found',
-                'message' => "There's nothing at this address.",
-                'signedIn' => true,
-            ], 404),
-        };
+                'message' => "There's nothing at this address. It may have been removed.",
+            ], 404);
+        }
     }
 
     private function signInPage(SignIn $signIn, ?string $problem = null, int $status = 200): Response
     {
         $signIn->requirePassword();
-        return Response::page('sign-in', ['title' => 'Weekly meal planner', 'problem' => $problem], $status);
+        return Response::page('sign-in', ['title' => 'Weekly meal planner', 'problem' => $problem, 'signedIn' => false], $status);
     }
 
     private function signIn(Request $request, SignIn $signIn): Response
@@ -101,6 +116,6 @@ final class App
             $e instanceof DatabaseUnavailable => [503, "The app can't reach its database. Try again in a few minutes."],
             default => [500, 'The app had a problem. Try again in a few minutes.'],
         };
-        return Response::page('message', ['title' => 'Something went wrong', 'message' => $message], $status);
+        return Response::page('message', ['title' => 'Something went wrong', 'message' => $message, 'signedIn' => false], $status);
     }
 }

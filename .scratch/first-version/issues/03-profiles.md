@@ -1,6 +1,6 @@
 # 03: Household profiles
 
-Status: ready-for-agent
+Status: resolved
 Blocked by: 02 (Sign in with the shared password)
 
 Spec: `.scratch/first-version/spec.md`. User stories: 3 (preferences), 4, 5, 6, 7.
@@ -11,8 +11,12 @@ An adult can add, edit and remove a profile for each household member, and recor
 
 ## Acceptance criteria
 
-- [ ] A profile needs only a first name or nickname, and asks for no other personal details
-- [ ] Liked and disliked ingredients can be added and removed
-- [ ] Allergies are recorded and shown separately from dislikes
-- [ ] Removing a profile asks for confirmation
-- [ ] There is no "current profile", and the app doesn't record which adult made a change
+- [x] A profile needs only a first name or nickname, and asks for no other personal details
+- [x] Liked and disliked ingredients can be added and removed
+- [x] Allergies are recorded and shown separately from dislikes
+- [x] Removing a profile asks for confirmation
+- [x] There is no "current profile", and the app doesn't record which adult made a change
+
+## Comments
+
+2026-12-23: Choices the spec left open: names must be different from each other; several ingredients can be added at once with commas; liking an ingredient removes it from that person's dislikes, and the other way round, while allergies are independent of both.

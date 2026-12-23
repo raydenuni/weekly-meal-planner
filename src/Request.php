@@ -36,7 +36,7 @@ final readonly class Request
     public function field(string $name): string
     {
         $value = $this->form[$name] ?? '';
-        return is_string($value) ? $value : '';
+        return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
     }
 
     public function cookie(string $name): string
