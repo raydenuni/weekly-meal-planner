@@ -33,16 +33,16 @@ Choices the ticket left open:
 - **Separate rerolls:** "Reroll all unpinned dinners" and "Reroll all unpinned lunches" are two buttons. Lunch rerolls aren't recorded anywhere.
 - **A reroll** gives every part of a lunch a different item where its group has another. A part with no other item stays.
 - **Pins** are for a whole lunch. Changing one part pins it. An empty part of a pinned lunch is still filled when an item appears.
-- **Empty parts** are filled when next week is opened again. In the current week they stay empty until someone rerolls or changes the lunch. A part can't be emptied by hand.
+- **Empty parts** are filled when next week is opened again. In the current week, and in an approved plan, they stay empty until someone rerolls or changes the lunch. A part can't be emptied by hand.
 - **No items:** with no active items and nothing planned, the week page shows only the link to the list.
 - **Retired items** stay in saved lunches, marked as retired.
 - **Old pages:** as with dinners. A reroll or change is refused if anything in that lunch has changed, pin and unpin only if its items have.
 - **Changing an item's group** doesn't move it in lunches already saved.
 
-For ticket 13:
+With ticket 13, which was built at the same time:
 
-- Approval on `week_plans` covers lunches: they're in `week_plan_lunches`, under the same week, changed under the same `WeekLock`. Past weeks already refuse changes.
-- The week page drafts lunches for next week in `LunchPages::onWeekPage()`, after the dinners.
+- Lunches are under the same week as dinners, so approval covers them, and an approved plan can still be changed. The app doesn't fill an approved plan by itself.
+- **Gap:** approval is refused if a dinner changed since the page was opened, but not if only a lunch did. Closing it means including the lunches in what `WeekPlans::approve()` compares.
 
 For ticket 16:
 

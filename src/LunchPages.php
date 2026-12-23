@@ -85,7 +85,7 @@ final readonly class LunchPages
             'unsafe' => $unsafe,
             'changeable' => $changeable,
             'missing' => $changeable ? $this->missing($active) : [],
-            'isNext' => $isNext,
+            'fillsLater' => $isNext && !$this->lunches->isApproved($week),
             'note' => isset(LunchPlans::weekdays($week)[$noteDay]) ? null : $message,
             'weekState' => LunchPlans::weekState($week, $saved),
         ];

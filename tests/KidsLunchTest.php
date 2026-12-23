@@ -394,6 +394,25 @@ final class KidsLunchTest extends AppTestCase
         );
     }
 
+    public function testAnApprovedPlanIsNotFilledByItselfButCanStillBeChanged(): void
+    {
+        $this->addItems(5, 5, 0);
+        $page = $this->browser->get('/');
+        preg_match('~action="' . self::WEEK . '/approve".*?name="seen" value="(\w+)"~s', $page->html, $seen);
+        $this->browser->post(self::WEEK . '/approve', ['seen' => $seen[1]]);
+        $this->addItems(0, 0, 2);
+
+        $page = $this->browser->get('/');
+        self::assertStringContainsString('>Approved<', $page->html);
+        self::assertSame([null], array_unique(array_column(self::lunches($page), 'snack')));
+        self::assertStringNotContainsString('open this page again', $page->body);
+
+        $this->actOnLunches($page);
+        $page = $this->browser->get('/');
+        self::assertNotContains(null, array_column(self::lunches($page), 'snack'));
+        self::assertStringContainsString('>Approved<', $page->html);
+    }
+
     public function testPastWeeksShowTheirLunchesAndCantBeChanged(): void
     {
         $this->addItems(7, 7, 7);

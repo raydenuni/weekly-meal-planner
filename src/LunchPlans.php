@@ -62,16 +62,19 @@ final readonly class LunchPlans
 
     /**
      * Fills every weekday part that has nothing, where there's something to suggest. A part that is already planned
-     * never changes here.
+     * never changes here, and an approved plan is left alone.
      */
     public function draft(Week $week, Randomizer $random): void
     {
         $allowed = $this->allowed();
-        if (!$this->gaps($week, $this->saved($week), $allowed)) {
+        if ($this->isApproved($week) || !$this->gaps($week, $this->saved($week), $allowed)) {
             return;
         }
         (new WeekLock($this->database))->during($week, function () use ($week, $allowed, $random) {
-            // Someone else may have filled them while we waited.
+            // Someone may have approved the week, or filled them, while we waited.
+            if ($this->isApproved($week)) {
+                return;
+            }
             $saved = $this->saved($week);
             $chosen = LunchPlanner::fill(
                 array_map(static fn (array $lunch) => $lunch['items'], $saved),
@@ -81,6 +84,11 @@ final readonly class LunchPlans
             );
             $this->putChanged($week, $saved, $chosen);
         });
+    }
+
+    public function isApproved(Week $week): bool
+    {
+        return $this->run('SELECT approved_at FROM week_plans WHERE monday = ?', $week->key())->fetchColumn() !== null;
     }
 
     /**

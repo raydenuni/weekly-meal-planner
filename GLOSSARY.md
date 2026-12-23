@@ -66,6 +66,10 @@ _Avoid_: Deleted recipe, retired recipe
 The dinners and lunches chosen for one week.
 _Avoid_: Menu, schedule, calendar
 
+**Special day**:
+A day of a week plan that a person marked as eating out, leftovers or empty, so that no dinner is suggested for it. Empty means that there is deliberately no dinner.
+_Avoid_: Skipped day, blocked day
+
 **Pin**:
 To fix a meal in the week plan so that a reroll leaves it alone.
 _Avoid_: Lock, save, favourite

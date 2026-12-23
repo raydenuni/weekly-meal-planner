@@ -28,7 +28,26 @@ final readonly class Meals
         return $meals;
     }
 
-    /** Any meal, including one that is no longer available. */
+    /** @return list<Meal> every side that could be added to a main, whether or not someone is allergic to it */
+    public function sides(): array
+    {
+        $sides = [];
+        foreach ($this->recipes->all() as $recipe) {
+            if ($recipe['type'] === RecipeType::Side && $recipe['reviewed'] && !$recipe['removed']) {
+                $sides[] = $this->fromRecipe($recipe);
+            }
+        }
+        usort($sides, static fn (Meal $a, Meal $b) => strnatcasecmp($a->name, $b->name));
+        return $sides;
+    }
+
+    /** @return list<int> the recipes that are mains, including those that can't be suggested now */
+    public function mainIds(): array
+    {
+        return array_column(array_filter($this->recipes->all(), static fn (array $recipe) => $recipe['type'] === RecipeType::Main), 'id');
+    }
+
+    /** Any meal or side, including one that is no longer available. */
     public function get(MealKind $kind, int $id): Meal
     {
         return match ($kind) {

@@ -14,16 +14,19 @@ final class Planner
 {
     /**
      * Fills days in order. A meal is used again only when every other one has been used as often, and then not on
-     * the day before or after if that can be avoided.
+     * the day before or after if that can be avoided. When there are too few meals for the week, the ones eaten
+     * longest ago come first, with those never eaten before all.
      *
      * @param list<string> $days the dates to fill, such as "2026-03-09"
      * @param array<string, string> $kept the keys of meals already on other days of the week, by date
      * @param list<Meal> $meals
+     * @param array<string, string> $lastEaten the date each meal was last eaten, by key, as MealHistory gives it
      * @return array<string, Meal> by date, empty if there are no meals
      */
-    public static function fill(array $days, array $kept, array $meals, Randomizer $random): array
+    public static function fill(array $days, array $kept, array $meals, Randomizer $random, array $lastEaten = []): array
     {
-        return self::draw($days, $kept, $meals, $random, []);
+        $tooFew = count($meals) < count($days) + count($kept);
+        return self::draw($days, $kept, $meals, $random, [], $tooFew ? $lastEaten : []);
     }
 
     /**
@@ -58,9 +61,10 @@ final class Planner
      * @param array<string, string> $kept
      * @param list<Meal> $meals
      * @param array<string, string> $replaced
+     * @param array<string, string> $lastEaten if given, only those eaten longest ago are drawn from
      * @return array<string, Meal>
      */
-    private static function draw(array $days, array $kept, array $meals, Randomizer $random, array $replaced): array
+    private static function draw(array $days, array $kept, array $meals, Randomizer $random, array $replaced, array $lastEaten = []): array
     {
         if (!$meals) {
             return [];
@@ -75,6 +79,11 @@ final class Planner
             $choices = array_filter($others, static fn (Meal $meal) => ($uses[$meal->key()] ?? 0) === $fewest);
             $near = array_map(static fn (string $step) => $week[self::shift($day, $step)] ?? null, ['-1 day', '+1 day']);
             $choices = array_filter($choices, static fn (Meal $meal) => !in_array($meal->key(), $near, true)) ?: $choices;
+            if ($lastEaten) {
+                $last = static fn (Meal $meal) => $lastEaten[$meal->key()] ?? '';
+                $oldest = min(array_map($last, $choices));
+                $choices = array_filter($choices, static fn (Meal $meal) => $last($meal) === $oldest);
+            }
 
             $chosen[$day] = $choices[$random->pickArrayKeys($choices, 1)[0]];
             $week[$day] = $chosen[$day]->key();

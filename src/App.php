@@ -66,7 +66,7 @@ final class App
         $lunchItems = new LunchItems($database);
         $lunches = new LunchPages(new LunchPlans($database, $lunchItems, $allergies), $lunchItems, $plans, $household, $allergies, $config);
         $routes = [
-            ...(new WeekPages($household, $plans, $dinners, $allergies, $config, $lunches))->routes(),
+            ...(new WeekPages($household, $plans, $dinners, $allergies, $config, new MealHistory($database, $dinners), $lunches))->routes(),
             ...$lunches->routes(),
             ...(new LunchItemPages($lunchItems))->routes(),
             'GET /sign-in' => fn () => Response::redirect('/'),
