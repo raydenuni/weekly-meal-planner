@@ -37,17 +37,6 @@ final readonly class WeekPlans
     }
 
     /**
-     * What is planned for the night before a day, which for a Monday is in the week before.
-     *
-     * @return ?array{kind: DayKind, meal: ?Meal, pinned: bool, side: ?Meal} null if that week has no plan
-     */
-    public function nightBefore(string $day): ?array
-    {
-        $before = (new \DateTimeImmutable($day, new \DateTimeZone('UTC')))->modify('-1 day')->format('Y-m-d');
-        return $this->days(Week::withDate($before))[$before] ?? null;
-    }
-
-    /**
      * The sides that can be added to a main: those that are available and that everyone can eat.
      *
      * @return array{offered: list<Meal>, leftOut: int} leftOut is how many someone's allergy keeps off the list
@@ -77,12 +66,15 @@ final readonly class WeekPlans
 
     /**
      * Makes the week's plan if there is none. Days that were left empty because no meal was allowed are filled
-     * once one is. A meal that is already planned never changes here, and marked days are left as they are.
+     * once one is. A meal that is already planned never changes here, marked days are left as they are, and an
+     * approved plan is left alone.
+     *
+     * @param array<string, string> $lastEaten as MealHistory::lastEaten() gives it
      */
-    public function draft(Week $week, Randomizer $random): void
+    public function draft(Week $week, Randomizer $random, array $lastEaten): void
     {
         $saved = $this->saved($week);
-        if ($saved !== null && !array_filter($saved, self::isWaiting(...))) {
+        if ($saved !== null && (!array_filter($saved, self::isWaiting(...)) || $this->isApproved($week))) {
             return;
         }
         // Read before the lock, because looking at recipes can start a transaction of its own.
@@ -95,8 +87,9 @@ final readonly class WeekPlans
             $this->run('INSERT INTO week_plans (monday) VALUES (?) ON DUPLICATE KEY UPDATE monday = monday', $week->key());
             $saved = $this->saved($week);
             $kept = self::keys($saved ?? []);
-            $empty = array_keys(array_diff_key($week->days(), $kept, self::marked($saved ?? [])));
-            $chosen = Planner::fill($empty, $kept, $meals, $random);
+            // Someone may have approved it while this waited.
+            $empty = $this->isApproved($week) ? [] : array_keys(array_diff_key($week->days(), $kept, self::marked($saved ?? [])));
+            $chosen = Planner::fill($empty, $kept, $meals, $random, $lastEaten);
             foreach ($empty as $day) {
                 $this->put($week, $day, $chosen[$day] ?? null);
             }
@@ -105,6 +98,51 @@ final readonly class WeekPlans
             $this->database->rollBack();
             throw $e;
         }
+    }
+
+    public function isApproved(Week $week): bool
+    {
+        return $this->run('SELECT approved_at FROM week_plans WHERE monday = ?', $week->key())->fetchColumn() !== null
+            && $this->saved($week) !== null;
+    }
+
+    /** What weekState() gives for the saved week now, or null if it has no plan. */
+    public function savedState(Week $week): ?string
+    {
+        $saved = $this->saved($week);
+        return $saved === null ? null : self::stateOfWeek($week, $saved);
+    }
+
+    /**
+     * Marks the plan as final. It can still be changed, and stays approved. Days without a dinner are allowed, and
+     * aren't filled by the app afterwards.
+     *
+     * @param string $seen what weekState() gave for the page the approval came from
+     */
+    public function approve(Week $week, string $seen, \DateTimeImmutable $now): ?PlanNote
+    {
+        return $this->change($week, function (array $saved) use ($week, $seen, $now) {
+            if ($seen !== self::stateOfWeek($week, $saved)) {
+                return PlanNote::Stale;
+            }
+            $this->run(
+                'UPDATE week_plans SET approved_at = COALESCE(approved_at, ?) WHERE monday = ?',
+                $now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'),
+                $week->key(),
+            );
+            return null;
+        });
+    }
+
+    /** @return list<array{week: Week, approved: bool}> the weeks before this one that have a plan, newest first */
+    public function before(Week $week): array
+    {
+        $rows = $this->run('SELECT monday, approved_at FROM week_plans WHERE monday < ? ORDER BY monday DESC', $week->key());
+        $weeks = [];
+        foreach ($rows as $row) {
+            $weeks[] = ['week' => Week::withDate($row['monday']), 'approved' => $row['approved_at'] !== null];
+        }
+        return $weeks;
     }
 
     /**
@@ -143,7 +181,7 @@ final readonly class WeekPlans
     }
 
     /**
-     * Rerolls every unpinned day from $from on, leaving marked days alone.
+     * Rerolls every unpinned day from $from on, leaving alone marked days and days with a record of what was eaten.
      *
      * @param string $seen what weekState() gave for the page the change came from
      * @param string $from a date; earlier days are left as they are
@@ -155,9 +193,11 @@ final readonly class WeekPlans
             if ($seen !== self::stateOfWeek($week, $saved)) {
                 return PlanNote::Stale;
             }
+            $recorded = array_flip($this->run('SELECT day FROM dinner_records WHERE monday = ?', $week->key())->fetchAll(PDO::FETCH_COLUMN));
             $days = array_values(array_filter(
                 array_keys($week->days()),
-                static fn (string $day) => $day >= $from && !($saved[$day]['pinned'] ?? false) && !isset(self::marked($saved)[$day]),
+                static fn (string $day) => $day >= $from && !($saved[$day]['pinned'] ?? false)
+                    && !isset(self::marked($saved)[$day]) && !isset($recorded[$day]),
             ));
             $changed = $this->replace($week, $saved, $days, $meals, $random, $now, true);
             return match (true) {
@@ -194,10 +234,10 @@ final readonly class WeekPlans
      * Marks a day as eating out, leftovers or empty, which drops its dinner and pin. DayKind::Meal unmarks it
      * and suggests a dinner, if there is one that everyone can eat.
      */
-    public function mark(Week $week, string $day, DayKind $kind, string $seen, Randomizer $random): ?PlanNote
+    public function mark(Week $week, string $day, DayKind $kind, string $seen, Randomizer $random, array $lastEaten): ?PlanNote
     {
         $meals = $this->allowed();
-        return $this->change($week, function (array $saved) use ($week, $day, $kind, $seen, $random, $meals) {
+        return $this->change($week, function (array $saved) use ($week, $day, $kind, $seen, $random, $meals, $lastEaten) {
             if ($seen !== self::stateIn($saved, $day)) {
                 return PlanNote::Stale;
             }
@@ -208,7 +248,7 @@ final readonly class WeekPlans
             $this->put($week, $day, null);
             $this->run('UPDATE week_plan_dinners SET kind = ?, pinned = FALSE WHERE day = ?', $kind->value, $day);
             if ($kind === DayKind::Meal) {
-                $chosen = Planner::fill([$day], self::keys($saved), $meals, $random);
+                $chosen = Planner::fill([$day], self::keys($saved), $meals, $random, $lastEaten);
                 $this->put($week, $day, $chosen[$day] ?? null);
             }
             return null;

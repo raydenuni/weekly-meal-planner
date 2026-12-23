@@ -62,7 +62,7 @@ final class App
         $allergies = new Allergies($profiles);
         $dinners = new Meals($meals, $recipes);
         $routes = [
-            ...(new WeekPages(new Household($database), new WeekPlans($database, $dinners, $allergies), $dinners, $allergies, $config))->routes(),
+            ...(new WeekPages(new Household($database), new WeekPlans($database, $dinners, $allergies), $dinners, $allergies, $config, new MealHistory($database, $dinners)))->routes(),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
             ...(new ProfilePages($profiles))->routes(),

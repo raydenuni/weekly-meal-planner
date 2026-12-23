@@ -1,6 +1,9 @@
         <p class="week-links"><a href="<?= $week->path() ?>#day-<?= $day ?>">Back to the week</a></p>
 <?php $action = $week->path() . "/days/$day" ?>
 <?php $marked = $kind !== MealPlanner\DayKind::Meal ?>
+<?php if ($recordable): ?>
+        <p><a href="<?= $action ?>/eaten">Record what we ate on <?= $dayName ?></a></p>
+<?php endif ?>
 <?php if ($marked): ?>
         <p class="marked"><?= $kind->label() ?></p>
 <?php if ($leftovers !== null): ?>

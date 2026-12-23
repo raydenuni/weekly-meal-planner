@@ -6,11 +6,15 @@
 <?php if (!$isNext): ?>
             <a href="/">Next week</a>
 <?php endif ?>
+            <a href="/weeks">Past weeks</a>
         </p>
         <p class="visually-hidden" id="plan-status" role="status"></p>
         <div id="plan" data-state="<?= $weekState ?>">
 <?php if ($note !== null): ?>
         <p class="note"><?= $e($note) ?></p>
+<?php endif ?>
+<?php if ($days): ?>
+<?php require __DIR__ . '/approval.php' ?>
 <?php endif ?>
 <?php $isUnsafe = static fn (array $day) => $day['allergens'] || ($day['side']['allergens'] ?? []) || ($day['leftovers']['allergens'] ?? []) ?>
 <?php $unsafe = array_column(array_filter($days, $isUnsafe), 'name') ?>
@@ -20,7 +24,7 @@
 <?php if (!$days): ?>
         <p>There's no plan for this week. Plans are made for the week ahead.</p>
 <?php elseif ($unfilled): ?>
-<?php if (!$isNext): ?>
+<?php if (!$isNext || $approved): ?>
         <p>Some days are empty because no meal could be suggested when this plan was made.</p>
 <?php elseif ($hasMeals): ?>
         <p>Some days are empty because every meal contains, or could contain, something a person here is allergic to. Add a <a href="/quick-meals/new">quick meal</a> or review a <a href="/recipes">recipe</a> that everyone can eat, then open this page again. You can check the allergies under <a href="/profiles">Profiles</a>.</p>
@@ -63,6 +67,7 @@
 <?php if ($pinned): ?>
                 <p class="pinned">Pinned</p>
 <?php endif ?>
+<?php require __DIR__ . '/eaten-day.php' ?>
 <?php if ($changeable): ?>
 <?php $action = $week->path() . "/days/$key" ?>
                 <div class="day-actions">

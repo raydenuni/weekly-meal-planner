@@ -1,0 +1,18 @@
+<?php if ($approved): ?>
+        <p class="status">Approved</p>
+<?php else: ?>
+        <div class="approval">
+            <p><strong><?= $isNext || $isCurrent ? 'Draft: not approved yet.' : 'Draft: never approved, so nothing in it counts as eaten.' ?></strong></p>
+<?php if ($emptyDays): ?>
+            <p><?= $emptyDays === 1 ? '1 day has' : "$emptyDays days have" ?> no dinner. You can still approve: nothing counts as eaten then, and the app won't fill <?= $emptyDays === 1 ? 'it' : 'them' ?> later.</p>
+<?php endif ?>
+<?php if ($isNext || $isCurrent): ?>
+            <form method="post" action="<?= $week->path() ?>/approve">
+                <input type="hidden" name="seen" value="<?= $weekState ?>">
+                <button><?= $isNext ? "Approve next week's plan" : "Approve this week's plan" ?></button>
+            </form>
+<?php else: ?>
+            <p><a href="<?= $week->path() ?>/approve">Approve this past week</a></p>
+<?php endif ?>
+        </div>
+<?php endif ?>
