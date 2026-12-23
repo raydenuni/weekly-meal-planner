@@ -2,7 +2,7 @@
 
 Last updated 2026-12-23.
 
-- The first version is live on the owner's DreamHost, connected to their Google Drive. Tickets 01 to 20 are resolved.
+- The first version is live on the owner's DreamHost, connected to their Google Drive. Tickets 01 to 21 are resolved.
 - Tickets 19 (PDFs and Word files) and 20 (dessert type) are on `main`. The owner hasn't confirmed publishing them with `bin/publish`, or that the PDFs load on DreamHost.
 - Next for the owner: profiles with allergies first, then quick meals, then reviewing recipes, starting with favourite dinners.
 

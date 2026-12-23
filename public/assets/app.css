@@ -452,7 +452,7 @@ h2 {
 .rating-choices {
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 0.5rem;
     margin-top: 0.5rem;
 }

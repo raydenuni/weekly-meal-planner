@@ -44,6 +44,19 @@ final class RatingsTest extends AppTestCase
         self::assertSame(['Alex' => 'okay', 'Robin' => 'up', 'Sam' => null], $this->ratings($meal));
     }
 
+    public function testLoveItIsARatingAboveThumbsUp(): void
+    {
+        $alex = $this->addProfile('Alex');
+        $meal = $this->addMeal('Tacos');
+
+        $this->rate($meal, $alex, 'love');
+
+        self::assertSame(['Alex' => 'love'], $this->ratings($meal));
+        $body = $this->browser->get($meal)->body;
+        self::assertSame(1, preg_match_all('~>Rated love it<~', $body));
+        self::assertLessThan(strpos($body, '>Thumbs up<'), strpos($body, '>Love it<'), 'Best first.');
+    }
+
     public function testNotRatedLooksDifferentFromOkay(): void
     {
         $alex = $this->addProfile('Alex');

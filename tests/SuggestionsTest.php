@@ -45,6 +45,23 @@ final class SuggestionsTest extends AppTestCase
         self::assertGreaterThan($times['Hated'], $times['Mixed']);
     }
 
+    public function testMealsPeopleLoveComeUpMoreThanOnesTheyGiveAThumbsUp(): void
+    {
+        $people = [$this->addProfile('Ada'), $this->addProfile('Bo')];
+        $this->addQuickMeals(30);
+        $this->rate($this->addQuickMeal('Loved'), $people, ['love', 'love']);
+        $this->rate($this->addQuickMeal('Liked'), $people, ['up', 'up']);
+
+        $plans = $this->plans(40);
+        $times = self::times($plans);
+        $unrated = array_sum(array_filter($times, static fn (string $name) => str_starts_with($name, 'Dinner'), ARRAY_FILTER_USE_KEY)) / 30;
+
+        self::assertGreaterThan(1.25 * $times['Liked'], $times['Loved']);
+        self::assertGreaterThan(1.2 * $unrated, $times['Liked'], 'A thumbs up still counts.');
+        self::assertNotEmpty(preg_grep('~veryone loves it~', self::reasonsFor($plans, 'Loved')));
+        self::assertNotEmpty(preg_grep('~veryone likes it~', self::reasonsFor($plans, 'Liked')));
+    }
+
     public function testMealsWithLikedIngredientsComeUpMoreAndDislikedOnesLess(): void
     {
         $ada = $this->addProfile('Ada');

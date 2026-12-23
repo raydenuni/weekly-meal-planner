@@ -10,7 +10,7 @@ namespace MealPlanner;
  */
 final class SuggestionScores
 {
-    /** @var array<string, array{parts: array<string, float>, liked: ?string, ups: int, rated: bool}> by meal */
+    /** @var array<string, array{parts: array<string, float>, liked: ?string, ups: int, loves: int, rated: bool}> by meal */
     private array $always = [];
     /** @var array<string, array<string, float>> by meal, then day */
     private array $recency = [];
@@ -76,10 +76,16 @@ final class SuggestionScores
         return array_map(static fn (?float $factor) => ($factor ?? $average) / $average, $factors);
     }
 
-    /** How many people gave the meal a thumbs up. */
+    /** How many people gave the meal a thumbs up or love it. */
     public function thumbsUp(Meal $meal): int
     {
         return $this->always($meal)['ups'];
+    }
+
+    /** How many people love the meal. */
+    public function loves(Meal $meal): int
+    {
+        return $this->always($meal)['loves'];
     }
 
     public function isRated(Meal $meal): bool
@@ -98,7 +104,7 @@ final class SuggestionScores
         return isset($this->plannedOn[$meal->key()]);
     }
 
-    /** @return array{parts: array<string, float>, liked: ?string, ups: int, rated: bool} what is the same on every day */
+    /** @return array{parts: array<string, float>, liked: ?string, ups: int, loves: int, rated: bool} what is the same on every day */
     private function always(Meal $meal): array
     {
         return $this->always[$meal->key()] ??= $this->taste($meal, [
@@ -112,13 +118,14 @@ final class SuggestionScores
      * still shows but can't decide alone.
      *
      * @param array<string, float> $parts
-     * @return array{parts: array<string, float>, liked: ?string, ups: int, rated: bool}
+     * @return array{parts: array<string, float>, liked: ?string, ups: int, loves: int, rated: bool}
      */
     private function taste(Meal $meal, array $parts): array
     {
         $opinions = [];
         $liked = null;
         $ups = 0;
+        $loves = 0;
         $isRated = false;
         foreach ($this->facts->people as $person) {
             $has = static fn (string $food) => MainIngredients::has($meal, $food);
@@ -129,7 +136,8 @@ final class SuggestionScores
             $rating = $person['ratings'][$meal->key()] ?? null;
             if ($rating !== null) {
                 $isRated = true;
-                $ups += $rating === Rating::Up ? 1 : 0;
+                $ups += $rating === Rating::Up || $rating === Rating::Love ? 1 : 0;
+                $loves += $rating === Rating::Love ? 1 : 0;
                 $opinion = SuggestionWeights::RATINGS[$rating->value] + $opinion * SuggestionWeights::INGREDIENTS_WHEN_RATED;
             }
             $opinions[] = max(-1, min(1, $opinion));
@@ -137,7 +145,7 @@ final class SuggestionScores
         $overall = $opinions
             ? (1 - SuggestionWeights::LEAST_HAPPY) * array_sum($opinions) / count($opinions) + SuggestionWeights::LEAST_HAPPY * min($opinions)
             : 0;
-        return ['parts' => ['taste' => SuggestionWeights::TASTE ** $overall] + $parts, 'liked' => $liked, 'ups' => $ups, 'rated' => $isRated];
+        return ['parts' => ['taste' => SuggestionWeights::TASTE ** $overall] + $parts, 'liked' => $liked, 'ups' => $ups, 'loves' => $loves, 'rated' => $isRated];
     }
 
     /** @param list<string> $foods */

@@ -14,13 +14,13 @@ namespace MealPlanner;
 final class SuggestionWeights
 {
     /**
-     * Taste. A meal that everyone gives a thumbs up is this many times as likely as one nobody has an opinion on,
-     * and one that everyone gives a thumbs down is as many times less likely.
+     * Taste. A meal that everyone loves is this many times as likely as one nobody has an opinion on, and one that
+     * everyone gives a thumbs down is as many times less likely.
      */
     public const TASTE = 4.0;
 
     /** What each rating says, from -1 to 1. No rating and no preference is 0, so new meals beat disliked ones. */
-    public const RATINGS = ['up' => 1.0, 'okay' => 0.05, 'down' => -1.0];
+    public const RATINGS = ['love' => 1.0, 'up' => 0.6, 'okay' => 0.05, 'down' => -1.0];
 
     /** What having an ingredient that someone likes or dislikes says, on the same scale. It counts once, not per ingredient. */
     public const LIKED_INGREDIENT = 0.5;

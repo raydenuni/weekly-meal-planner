@@ -51,7 +51,7 @@ A phone-first website that drafts a week plan from the household's own recipes a
 
 ### Ratings
 
-27. As an adult, I want to rate a meal thumbs up, okay or thumbs down for each person on one screen, so that each rating takes one tap.
+27. As an adult, I want to rate a meal love it, thumbs up, okay or thumbs down for each person on one screen, so that each rating takes one tap.
 28. As an adult, I want to change or clear anyone's rating, so that it reflects what they think now.
 29. As a household member, I want to see everyone's ratings for a meal, so that we can choose fairly.
 30. As a household member, I want a thumbs down to make a meal less likely without banning it, so that one person can't veto everything.

@@ -52,8 +52,10 @@ final readonly class SuggestionReason
     {
         $people = count($this->facts->people);
         $ups = $this->scores->thumbsUp($meal);
+        $loves = $this->scores->loves($meal);
         $food = $this->scores->likedIngredient($meal);
         return match (true) {
+            $loves > 0 && $loves === $people => $people === 1 ? 'you love it' : 'everyone loves it',
             $ups > 0 && $ups === $people => $people === 1 ? 'you like it' : 'everyone likes it',
             $ups * 2 > $people => 'most of you like it',
             $ups > 1 => 'some of you like it',
