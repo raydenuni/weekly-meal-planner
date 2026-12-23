@@ -16,12 +16,14 @@
             <label class="tick"><input type="checkbox" name="quick" value="1"<?= $quick ? ' checked' : '' ?>> Quick to make</label>
 
             <h2>Ingredients</h2>
-<?php if (!$recipe['reviewed'] && !$recipe['ingredients']): ?>
+<?php if ($recipe['reviewedBefore'] && $recipe['unresolved']): ?>
+            <p class="hint"><strong>This recipe was reviewed before, but some ingredients may not be vegetarian.</strong> Your corrections are still here. Still to decide: <?= $e(implode(', ', $recipe['unresolved'])) ?>.</p>
+<?php elseif (!$recipe['reviewedBefore'] && !$recipe['ingredients']): ?>
             <p class="hint"><strong>No ingredients were recognised in this recipe.</strong> Add them here.</p>
-<?php elseif (!$recipe['reviewed']): ?>
+<?php elseif (!$recipe['reviewedBefore']): ?>
             <p class="hint">The app picked these out by simple rules. It can miss some and add others, so compare them with the recipe. Allergies are checked against this list.</p>
 <?php endif ?>
-            <p class="hint">Amounts are kept exactly as you write them.</p>
+            <p class="hint">Amounts are kept exactly as you write them. An ingredient that may not be vegetarian is flagged: write what to buy instead, or tick that it's fine.</p>
             <div class="ingredient-row with-remove ingredient-heading" aria-hidden="true"><span>Ingredient</span><span>Amount</span><span>Remove</span></div>
 <?php foreach ($rows as $i => $row): ?>
             <div class="ingredient-row with-remove">
@@ -30,6 +32,26 @@
                 <input name="ingredient_amount[]" value="<?= $e($row['amount']) ?>" maxlength="100" autocomplete="off" aria-label="Amount">
 <?php if ($row['name'] . $row['amount'] !== ''): ?>
                 <label class="remove"><input type="checkbox" name="ingredient_remove[]" value="<?= $i ?>"<?= $row['remove'] ? ' checked' : '' ?> aria-label="Remove <?= $e($row['name'] === '' ? $row['amount'] : $row['name']) ?>"></label>
+<?php endif ?>
+<?php /* Every row sends these, so that the lists of fields stay in step. */ ?>
+                <input type="hidden" name="ingredient_swap_for[]" value="<?= $e($row['swapFor']) ?>">
+                <input type="hidden" name="ingredient_fine_text[]" value="<?= $e($row['fineText']) ?>">
+<?php if ($row['flagged'] || $row['swap'] !== ''): ?>
+                <div class="flag<?= $row['flagged'] && !$row['fine'] ? ' undecided' : '' ?>">
+<?php if ($row['original']): ?>
+                    <p><span aria-hidden="true">⚑</span> <strong>Flagged as not vegetarian:</strong> “<?= $e(implode('”, “', $row['original'])) ?>”</p>
+<?php endif ?>
+                    <label>Buy instead of <?= $e($row['name']) ?>
+                        <input name="ingredient_swap[]" value="<?= $e($row['swap']) ?>" maxlength="200" autocomplete="off" placeholder="Vegetarian swap"></label>
+<?php if ($row['flagged'] && $row['swap'] !== ''): ?>
+                    <p><span aria-hidden="true">⚑</span> <strong>What you’d buy is still flagged:</strong> “<?= $e(implode('”, “', $row['flagged'])) ?>”</p>
+<?php endif ?>
+<?php if ($row['flagged']): ?>
+                    <label class="tick"><input type="checkbox" name="ingredient_fine[]" value="<?= $i ?>"<?= $row['fine'] ? ' checked' : '' ?>> <span><?= $e($row['swap'] === '' ? $row['name'] : $row['swap']) ?> is fine</span></label>
+<?php endif ?>
+                </div>
+<?php else: ?>
+                <input type="hidden" name="ingredient_swap[]" value="">
 <?php endif ?>
             </div>
 <?php endforeach ?>

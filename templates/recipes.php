@@ -17,7 +17,7 @@
 <?php foreach ($unreviewed as $recipe): ?>
             <li>
                 <a href="/recipes/<?= $recipe['id'] ?>"><?= $e($recipe['name']) ?></a>
-                <span class="summary waiting">Needs review</span>
+                <span class="summary waiting"><?= $recipe['reviewedBefore'] ? 'Needs review again: check flagged ingredients' : 'Needs review' ?></span>
             </li>
 <?php endforeach ?>
         </ul>

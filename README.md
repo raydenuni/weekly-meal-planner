@@ -26,4 +26,6 @@ From ticket 04 on, numbers start with the ticket's own number, so that work done
 
 Tests never contact Google. `tests/fixtures/fake-google.php` is a small server that stands in for it, and the `google` setting, used only in tests, points the app there.
 
+Ingredients that may not be vegetarian are flagged during review, using the word list in `src/MeatWords.php`. Add a word there when one is missed; recipes it flags go back for review by themselves.
+
 The app has no runtime packages, so Composer isn't needed on the server. Only `public/` is served to the web.

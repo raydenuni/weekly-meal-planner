@@ -54,7 +54,8 @@ final class FoodWords
         // Meat and fish, which the household would need to swap
         'meat', 'mince', 'chicken', 'beef', 'pork', 'bacon', 'ham', 'sausage', 'chorizo', 'pepperoni', 'salami', 'prosciutto', 'pancetta', 'lamb', 'turkey',
         'duck', 'fish', 'salmon', 'tuna', 'cod', 'haddock', 'anchovy', 'sardine', 'mackerel', 'prawn', 'shrimp', 'crab', 'lobster', 'mussel', 'clam', 'squid',
-        'oyster', 'shellfish', 'gelatine?', 'lard', 'suet',
+        'oyster', 'shellfish', 'gelatine?', 'lard', 'suet', 'meatball', 'gammon', 'veal', 'venison', 'mutton', 'rabbit', 'lardon', 'nduja',
+        'guanciale', 'trout', 'scallop', 'calamari', 'octopus', 'dashi', 'bonito', 'rennet', 'gravy',
     ];
 
     /** Words before a food that belong to its name. */

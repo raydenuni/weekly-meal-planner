@@ -375,9 +375,35 @@ input[type="checkbox"] {
     margin: 0;
 }
 
-.with-remove:has(:checked) input {
+.with-remove:has(.remove :checked) > input {
     text-decoration: line-through;
     border-style: dashed;
+}
+
+.flag {
+    grid-column: 1 / -1;
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.flag.undecided {
+    border: 3px solid var(--bad);
+}
+
+.flag p {
+    margin: 0 0 0.5rem;
+}
+
+.flag label {
+    margin: 0;
+}
+
+.flag .tick {
+    margin-top: 0.5rem;
+    padding-block: 0.375rem;
 }
 
 .ingredients {

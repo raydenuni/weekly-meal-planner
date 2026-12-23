@@ -11,43 +11,71 @@ use PDO;
  * Details are drafted from the text when recipes are next looked at, whether they are new or were loaded before
  * reviews existed. Only a person can make a recipe reviewed.
  *
- * @phpstan-type Ingredient array{id: int, name: string, amount: ?string}
+ * A recipe counts as reviewed only while no ingredient has an unresolved meat flag. That is worked out each time
+ * from what is saved and from MeatWords, so it also holds for recipes confirmed before flags existed and for
+ * words added to the list later. Read "reviewed" from here, never from the reviewed_at column.
  */
 final readonly class Recipes
 {
     private const MAX_INGREDIENTS = 200;
+    private const MAX_SWAP = IngredientDraft::MAX_NAME;
 
     public function __construct(private PDO $database, private \DateTimeImmutable $now)
     {
     }
 
-    /** @return list<array{id: int, name: string, type: RecipeType, quick: bool, reviewed: bool}> in name order */
+    /**
+     * What is flagged in an ingredient, judged by what would be bought: the swap if there is one, else the name,
+     * and the amount. "text" is what a person agrees to when they mark it as fine, and is empty if nothing is flagged.
+     *
+     * @return array{words: list<string>, text: string}
+     */
+    public static function flag(string $name, ?string $amount, ?string $swap): array
+    {
+        $bought = ($swap ?? '') === '' ? $name : $swap;
+        $inAmount = MeatWords::in($amount ?? '');
+        $words = array_values(array_unique([...MeatWords::in($bought), ...$inAmount]));
+        $text = MeatWords::plain($bought) . ($inAmount ? ' / ' . MeatWords::plain($amount) : '');
+        return ['words' => $words, 'text' => $words ? $text : ''];
+    }
+
+    /**
+     * @return list<array{id: int, name: string, type: RecipeType, quick: bool, reviewed: bool, reviewedBefore: bool}>
+     *     in name order. reviewedBefore without reviewed means that a flag has sent it back.
+     */
     public function all(): array
     {
         $this->draftDetails();
+        $unresolved = [];
+        foreach ($this->database->query('SELECT recipe_id, name, amount, swap, fine_for FROM recipe_ingredients WHERE NOT removed') as $row) {
+            if (self::isUnresolved($row)) {
+                $unresolved[$row['recipe_id']] = true;
+            }
+        }
         $rows = $this->database->query('SELECT id, name, type, quick, reviewed_at FROM recipes ORDER BY name, id')->fetchAll();
         return array_map(static fn (array $row) => [
             'id' => (int) $row['id'],
             'name' => $row['name'],
             'type' => RecipeType::from($row['type']),
             'quick' => (bool) $row['quick'],
-            'reviewed' => $row['reviewed_at'] !== null,
+            'reviewed' => $row['reviewed_at'] !== null && !isset($unresolved[$row['id']]),
+            'reviewedBefore' => $row['reviewed_at'] !== null,
         ], $rows);
     }
 
     /**
      * @return array{id: int, drive_id: string, name: string, text: string, type: RecipeType, quick: bool, reviewed: bool,
-     *     revision: int, ingredients: list<Ingredient>} revision changes whenever the text or the details do
+     *     reviewedBefore: bool, revision: int, unresolved: list<string>,
+     *     ingredients: list<array{id: int, name: string, amount: ?string, swap: ?string, fine_for: ?string}>}
+     *     revision changes whenever the text or the details do. unresolved names the flagged ingredients still to decide.
      */
     public function get(int $id): array
     {
         $this->draftDetails();
         $row = $this->run('SELECT id, drive_id, name, text, type, quick, reviewed_at, revision FROM recipes WHERE id = ?', $id)->fetch()
             ?: throw new NotFound("No recipe $id.");
-        $ingredients = $this->run(
-            'SELECT id, name, amount FROM recipe_ingredients WHERE recipe_id = ? AND NOT removed ORDER BY position, id',
-            $id,
-        );
+        $ingredients = $this->savedIngredients($id);
+        $unresolved = array_column(array_filter($ingredients, self::isUnresolved(...)), 'name');
         return [
             'id' => (int) $row['id'],
             'drive_id' => $row['drive_id'],
@@ -55,18 +83,37 @@ final readonly class Recipes
             'text' => $row['text'],
             'type' => RecipeType::from($row['type']),
             'quick' => (bool) $row['quick'],
-            'reviewed' => $row['reviewed_at'] !== null,
+            'reviewed' => $row['reviewed_at'] !== null && !$unresolved,
+            'reviewedBefore' => $row['reviewed_at'] !== null,
             'revision' => (int) $row['revision'],
-            'ingredients' => $ingredients->fetchAll(),
+            'unresolved' => $unresolved,
+            'ingredients' => $ingredients,
         ];
+    }
+
+    /**
+     * What will really be bought and eaten: swaps applied and removed ingredients left out. Allergy matching and the
+     * shopping list use this. It's only confirmed, and free of undecided meat, while the recipe is reviewed.
+     *
+     * @return list<array{name: string, amount: ?string, insteadOf: ?string}> insteadOf is what the recipe says
+     */
+    public function toBuy(int $id): array
+    {
+        return array_map(static fn (array $ingredient) => [
+            'name' => $ingredient['swap'] ?? $ingredient['name'],
+            'amount' => $ingredient['amount'],
+            'insteadOf' => $ingredient['swap'] === null ? null : $ingredient['name'],
+        ], $this->get($id)['ingredients']);
     }
 
     /**
      * Saves the details a person confirmed, which makes the recipe reviewed. Also corrects a reviewed recipe.
      *
      * @param int $revision the revision the person was looking at
-     * @param list<array{id: int, name: string, amount: string}> $rows what was typed for each ingredient, blank rows
-     *     ignored. The id is 0 for a new one. Ingredients left out are removed.
+     * @param list<array{id: int, name: string, amount: string, swap: string, swapFor: string, fineFor: string}> $rows
+     *     what was typed for each ingredient, blank rows ignored. The id is 0 for a new one. Ingredients left out are
+     *     removed. swapFor is the name the swap was shown beside and fineFor the flagged text ticked as fine, each
+     *     empty if there was none.
      */
     public function review(int $id, int $revision, ?RecipeType $type, bool $quick, array $rows): void
     {
@@ -77,21 +124,25 @@ final readonly class Recipes
 
         $this->database->beginTransaction();
         try {
-            $current = $this->run('SELECT revision FROM recipes WHERE id = ? FOR UPDATE', $id)->fetchColumn();
+            $current = $this->run('SELECT revision, reviewed_at FROM recipes WHERE id = ? FOR UPDATE', $id)->fetch();
             if ($current === false) {
                 throw new NotFound("No recipe $id.");
             }
-            if ((int) $current !== $revision) {
-                throw new RecipeChanged("Recipe $id is at revision $current, not $revision.");
+            if ((int) $current['revision'] !== $revision) {
+                throw new RecipeChanged("Recipe $id is at revision {$current['revision']}, not $revision.");
             }
+            $saved = array_column($this->savedIngredients($id), null, 'id');
+            self::requireDecisions($ingredients, $saved);
+            $wasReviewed = $current['reviewed_at'] !== null && !array_filter($saved, self::isUnresolved(...));
             $this->saveIngredients($id, $ingredients);
             // Correcting details later doesn't count as checking them against text that has changed since the review.
             $this->run(
                 'UPDATE recipes SET type = ?, quick = ?, revision = revision + 1,
-                 reviewed_text_hash = IF(reviewed_at IS NULL, SHA2(text, 256), reviewed_text_hash),
+                 reviewed_text_hash = IF(?, reviewed_text_hash, SHA2(text, 256)),
                  reviewed_at = COALESCE(reviewed_at, ?) WHERE id = ?',
                 $type->value,
                 (int) $quick,
+                (int) $wasReviewed,
                 $this->now->format('Y-m-d H:i:s'),
                 $id,
             );
@@ -221,15 +272,17 @@ final readonly class Recipes
     /**
      * Names are tidied for matching. Amounts are stored exactly as typed; only an amount with nothing in it is dropped.
      *
-     * @param list<array{id: int, name: string, amount: string}> $rows
-     * @return non-empty-list<Ingredient>
+     * @param list<array{id: int, name: string, amount: string, swap: string, swapFor: string, fineFor: string}> $rows
+     * @return non-empty-array<int, array{id: int, name: string, amount: ?string, swap: ?string, swapFor: string, fine_for: ?string}>
+     *     keyed by the row's position in $rows
      */
     private static function ingredients(array $rows): array
     {
         $ingredients = [];
-        foreach ($rows as $row) {
+        foreach ($rows as $i => $row) {
             $name = Text::tidy($row['name']);
             $amount = trim($row['amount']) === '' ? null : $row['amount'];
+            $swap = Text::tidy($row['swap']);
             if ($name === '' && $amount === null) {
                 continue;
             }
@@ -242,7 +295,20 @@ final readonly class Recipes
             if ($amount !== null && mb_strlen($amount) > IngredientDraft::MAX_AMOUNT) {
                 throw new InvalidInput('Use at most ' . IngredientDraft::MAX_AMOUNT . ' characters for each amount.');
             }
-            $ingredients[] = ['id' => $row['id'], 'name' => $name, 'amount' => $amount];
+            if (mb_strlen($swap) > self::MAX_SWAP) {
+                throw new InvalidInput('Use at most ' . self::MAX_SWAP . ' characters for each swap.');
+            }
+            $swap = $swap === '' ? null : $swap;
+            $text = self::flag($name, $amount, $swap)['text'];
+            $ingredients[$i] = [
+                'id' => $row['id'],
+                'name' => $name,
+                'amount' => $amount,
+                'swap' => $swap,
+                'swapFor' => $row['swapFor'],
+                // A tick counts only for what was flagged when it was made.
+                'fine_for' => $text !== '' && $row['fineFor'] === $text ? $text : null,
+            ];
         }
         if (!$ingredients) {
             throw new InvalidInput('Add at least one ingredient. Allergies are checked against this list.');
@@ -253,28 +319,75 @@ final readonly class Recipes
         return $ingredients;
     }
 
-    /** @param list<Ingredient> $ingredients */
+    /**
+     * Refuses the review while a flag is undecided, or a swap is left over from another name.
+     *
+     * @param array<int, array<string, mixed>> $ingredients as ingredients() gives them
+     * @param array<int, array<string, mixed>> $saved the ingredients now saved, by id
+     */
+    private static function requireDecisions(array $ingredients, array $saved): void
+    {
+        $undecided = [];
+        $changed = [];
+        foreach ($ingredients as $i => $ingredient) {
+            if (self::isUnresolved($ingredient)) {
+                $undecided[] = $ingredient['name'];
+            }
+            ['name' => $name, 'swap' => $swap, 'swapFor' => $swapFor] = $ingredient;
+            if ($swap === null || MeatWords::plain($swapFor) === MeatWords::plain($name)) {
+                continue;
+            }
+            $old = $saved[$ingredient['id']] ?? null;
+            if ($swapFor !== '' || ($old !== null && $old['swap'] === $swap && MeatWords::plain($old['name']) !== MeatWords::plain($name))) {
+                $changed[$i] = $name;
+            }
+        }
+        $problems = [];
+        if ($undecided) {
+            $problems[] = 'Each flagged ingredient needs a vegetarian swap, or a tick to say it\'s fine. Still to decide: '
+                . implode(', ', $undecided) . '.';
+        }
+        if ($changed) {
+            $problems[] = 'You changed the name of ' . implode(', ', $changed) . ', so check that the swap still fits. Save again to keep it.';
+        }
+        if ($problems) {
+            throw new UnresolvedFlags('Nothing is saved yet. ' . implode(' ', $problems), array_keys($changed));
+        }
+    }
+
+    /** @param array{name: string, amount: ?string, swap: ?string, fine_for: ?string} $ingredient */
+    private static function isUnresolved(array $ingredient): bool
+    {
+        $text = self::flag($ingredient['name'], $ingredient['amount'], $ingredient['swap'])['text'];
+        return $text !== '' && $text !== $ingredient['fine_for'];
+    }
+
+    /** @return list<array{id: int, name: string, amount: ?string, swap: ?string, fine_for: ?string}> without the removed ones */
+    private function savedIngredients(int $recipeId): array
+    {
+        return $this->run(
+            'SELECT id, name, amount, swap, fine_for FROM recipe_ingredients WHERE recipe_id = ? AND NOT removed ORDER BY position, id',
+            $recipeId,
+        )->fetchAll();
+    }
+
+    /** @param array<int, array<string, mixed>> $ingredients as ingredients() gives them */
     private function saveIngredients(int $recipeId, array $ingredients): void
     {
         $left = $this->run('SELECT id, id FROM recipe_ingredients WHERE recipe_id = ? AND NOT removed', $recipeId)
             ->fetchAll(PDO::FETCH_KEY_PAIR);
-        foreach ($ingredients as $position => $ingredient) {
+        foreach (array_values($ingredients) as $position => $ingredient) {
+            $values = [$position, $ingredient['name'], $ingredient['amount'], $ingredient['swap'], $ingredient['fine_for']];
             if (isset($left[$ingredient['id']])) {
                 unset($left[$ingredient['id']]);
                 $this->run(
-                    'UPDATE recipe_ingredients SET position = ?, name = ?, amount = ? WHERE id = ?',
-                    $position,
-                    $ingredient['name'],
-                    $ingredient['amount'],
-                    $ingredient['id'],
+                    'UPDATE recipe_ingredients SET position = ?, name = ?, amount = ?, swap = ?, fine_for = ? WHERE id = ?',
+                    ...[...$values, $ingredient['id']],
                 );
             } else {
                 $this->run(
-                    'INSERT INTO recipe_ingredients (recipe_id, position, name, amount) VALUES (?, ?, ?, ?)',
-                    $recipeId,
-                    $position,
-                    $ingredient['name'],
-                    $ingredient['amount'],
+                    'INSERT INTO recipe_ingredients (position, name, amount, swap, fine_for, recipe_id) VALUES (?, ?, ?, ?, ?, ?)',
+                    ...[...$values, $recipeId],
                 );
             }
         }
