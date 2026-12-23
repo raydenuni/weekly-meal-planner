@@ -1,0 +1,4 @@
+CREATE TABLE household_password (
+    id TINYINT NOT NULL PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+    hash VARCHAR(255) NOT NULL
+);

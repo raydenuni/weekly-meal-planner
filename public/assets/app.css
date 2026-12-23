@@ -2,6 +2,9 @@
     --background: #fbfaf6;
     --text: #22281f;
     --good: #2f6b3a;
+    --on-good: #ffffff;
+    --bad: #a3321f;
+    --line: #8a9184;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -9,6 +12,8 @@
         --background: #171b16;
         --text: #e9ece5;
         --good: #8fcb99;
+        --on-good: #14210f;
+        --bad: #ffa48f;
     }
 }
 
@@ -19,7 +24,8 @@ body {
     font: 1.0625rem/1.5 system-ui, sans-serif;
 }
 
-main {
+main,
+footer {
     max-width: 36rem;
     margin: 0 auto;
     padding: 1.5rem 1.25rem;
@@ -38,4 +44,56 @@ h1 {
 
 .status::before {
     content: "✓ ";
+}
+
+label {
+    display: block;
+    margin-bottom: 0.375rem;
+    font-weight: 600;
+}
+
+input,
+button {
+    box-sizing: border-box;
+    min-height: 3rem;
+    padding: 0.625rem 0.875rem;
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+}
+
+input {
+    width: 100%;
+}
+
+button {
+    border-color: var(--good);
+    background: var(--good);
+    color: var(--on-good);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+button.quiet {
+    border-color: var(--line);
+    background: transparent;
+    color: inherit;
+    font-weight: 400;
+}
+
+:focus-visible {
+    outline: 3px solid var(--good);
+    outline-offset: 2px;
+}
+
+.sign-in button {
+    width: 100%;
+    margin-top: 1rem;
+}
+
+.problem {
+    color: var(--bad);
+    font-weight: 600;
 }

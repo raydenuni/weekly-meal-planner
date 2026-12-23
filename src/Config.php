@@ -7,8 +7,11 @@ namespace MealPlanner;
 /** Settings and secrets, kept in a file beside the project folder. See config.example.php. */
 final readonly class Config
 {
-    /** @param array{host: string, port: int, name: string, user: string, password: string} $database */
-    public function __construct(public array $database)
+    /**
+     * @param array{host: string, port: int, name: string, user: string, password: string} $database
+     * @param ?string $clock a fixed UTC time to use instead of the real one, for tests
+     */
+    public function __construct(public array $database, private ?string $clock = null)
     {
     }
 
@@ -23,7 +26,13 @@ final readonly class Config
         if (!is_file($path)) {
             throw new NotConfigured("No settings file at $path. Run bin/configure.");
         }
-        return new self((require $path)['database']);
+        $settings = require $path;
+        return new self($settings['database'], $settings['clock'] ?? null);
+    }
+
+    public function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable($this->clock ?? 'now', new \DateTimeZone('UTC'));
     }
 
     /** Writes the settings so that only the current user can read them. */

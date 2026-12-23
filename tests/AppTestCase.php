@@ -11,10 +11,12 @@ use PHPUnit\Framework\TestCase;
 abstract class AppTestCase extends TestCase
 {
     protected const ROOT = __DIR__ . '/..';
+    protected const PASSWORD = 'lentils and rice';
 
     /** @var list<resource> */
     private array $servers = [];
     protected string $workDir;
+    private string $config;
 
     protected function setUp(): void
     {
@@ -49,9 +51,48 @@ abstract class AppTestCase extends TestCase
     protected function writeConfig(array $database = []): string
     {
         $path = $this->workDir . '/config-' . bin2hex(random_bytes(4)) . '.php';
-        $config = ['database' => $database + self::databaseSettings()];
-        file_put_contents($path, '<?php return ' . var_export($config, true) . ';');
+        self::saveConfig($path, ['database' => $database + self::databaseSettings()]);
         return $path;
+    }
+
+    /** Starts the app with its tables created, the household password set and the clock stopped. */
+    protected function openApp(): Browser
+    {
+        $this->config = $this->writeConfig();
+        $this->setClock('2026-03-04 12:00');
+        $this->succeed($this->runCommand('migrate', [], $this->config));
+        $this->setPassword(self::PASSWORD);
+        return new Browser($this->startApp($this->config));
+    }
+
+    protected function openAppSignedIn(): Browser
+    {
+        $browser = $this->openApp();
+        $browser->post('/sign-in', ['password' => self::PASSWORD]);
+        return $browser;
+    }
+
+    protected function setPassword(string $password): void
+    {
+        $this->succeed($this->runCommand('set-password', [], $this->config, "$password\n$password\n"));
+    }
+
+    /** Changes the time, in UTC, that the running app sees. */
+    protected function setClock(string $now): void
+    {
+        self::saveConfig($this->config, ['database' => self::databaseSettings(), 'clock' => $now]);
+    }
+
+    /** @param array<string, mixed> $config */
+    private static function saveConfig(string $path, array $config): void
+    {
+        file_put_contents($path, '<?php return ' . var_export($config, true) . ';');
+    }
+
+    /** @param array{exit: int, output: string} $run */
+    private function succeed(array $run): void
+    {
+        self::assertSame(0, $run['exit'], $run['output']);
     }
 
     /** Starts the app and returns its address. */
@@ -79,14 +120,6 @@ abstract class AppTestCase extends TestCase
             usleep(50_000);
         }
         self::fail("The app didn't start: " . file_get_contents($this->workDir . '/server.log'));
-    }
-
-    /** @return array{status: int, body: string, headers: string} with HTML entities in the body decoded */
-    protected function get(string $url): array
-    {
-        $body = file_get_contents($url, false, stream_context_create(['http' => ['ignore_errors' => true]]));
-        preg_match('~^HTTP/\S+ (\d+)~', $http_response_header[0], $match);
-        return ['status' => (int) $match[1], 'body' => html_entity_decode($body, ENT_QUOTES | ENT_HTML5), 'headers' => implode("\n", $http_response_header)];
     }
 
     /**

@@ -5,43 +5,26 @@ declare(strict_types=1);
 
 // Asks for the database details, checks that they work, and saves them outside this folder.
 
-use MealPlanner\{Config, Database, DatabaseUnavailable};
+use MealPlanner\{Config, Database, DatabaseUnavailable, Prompt};
 
 require __DIR__ . '/../src/autoload.php';
 
-$ask = static function (string $question, bool $hidden = false): string {
-    echo "$question: ";
-    $hide = $hidden && stream_isatty(STDIN);
-    if ($hide) {
-        shell_exec('stty -echo');
-    }
-    $answer = fgets(STDIN);
-    if ($hide) {
-        shell_exec('stty echo');
-        echo "\n";
-    }
-    if ($answer === false) {
-        echo "\nStopped. Nothing was saved.\n";
-        exit(1);
-    }
-    return $hidden ? rtrim($answer, "\r\n") : trim($answer);
-};
-
-[$host, $port] = explode(':', $ask('Database hostname (like mysql.example.com)'), 2) + [1 => '3306'];
-$config = new Config([
-    'host' => $host,
-    'port' => (int) $port,
-    'name' => $ask('Database name'),
-    'user' => $ask('Database username'),
-    'password' => $ask("Database password (it won't show as you type)", hidden: true),
-]);
-
 try {
+    [$host, $port] = explode(':', Prompt::ask('Database hostname (like mysql.example.com)'), 2) + [1 => '3306'];
+    $config = new Config([
+        'host' => $host,
+        'port' => (int) $port,
+        'name' => Prompt::ask('Database name'),
+        'user' => Prompt::ask('Database username'),
+        'password' => Prompt::askHidden("Database password (it won't show as you type)"),
+    ]);
     Database::connect($config);
+    $config->save();
+    echo "Connected. The settings are saved in " . Config::path() . "\n";
 } catch (DatabaseUnavailable $e) {
     echo "Those details didn't work. Nothing was saved.\nThe database said: {$e->getMessage()}\n";
     exit(1);
+} catch (Throwable $e) {
+    echo "{$e->getMessage()}\n";
+    exit(1);
 }
-
-$config->save();
-echo "Connected. The settings are saved in " . Config::path() . "\n";

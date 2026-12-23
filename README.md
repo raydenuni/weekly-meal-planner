@@ -16,6 +16,7 @@ Needs PHP 8.3 with `pdo_mysql`, Composer, and MySQL 8 (`mysqld` and `mysql`). Th
 | `bin/serve` | Runs the app at http://localhost:8000, keeping its data in `var/` |
 | `bin/migrate` | Applies new database changes; safe to run again |
 | `bin/configure` | Asks for database details and saves them outside this folder |
+| `bin/set-password` | Sets or changes the household password, and signs every device out |
 | `bin/publish` | On the server: gets the latest version and updates the database |
 
 Database changes are numbered files in `database/migrations/`, such as `001-create-profiles.sql`. Each holds **one** SQL statement, because MySQL can't undo a table change that fails partway. Never edit a file once it has been published; add another.

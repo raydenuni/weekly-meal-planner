@@ -14,5 +14,10 @@
         <h1><?= $e($title) ?></h1>
 <?= $content ?>
     </main>
+<?php if ($signedIn ?? false): ?>
+    <footer>
+        <form method="post" action="/sign-out"><button class="quiet">Sign out</button></form>
+    </footer>
+<?php endif ?>
 </body>
 </html>

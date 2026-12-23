@@ -13,4 +13,4 @@ header_remove('X-Powered-By');
 
 require __DIR__ . '/../src/autoload.php';
 
-(new MealPlanner\App())->handle(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?: '/');
+(new MealPlanner\App())->handle(MealPlanner\Request::current())->send();

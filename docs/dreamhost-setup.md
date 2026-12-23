@@ -1,6 +1,6 @@
 # Putting the app on DreamHost
 
-You do steps 1 to 8 once. After that, publishing an update is [one command](#publishing-an-update).
+You do steps 1 to 9 once. After that, publishing an update is [one command](#publishing-an-update).
 
 DreamHost changes its panel from time to time, so a button may have a slightly different name from the one here. Each step links to DreamHost's own instructions.
 
@@ -38,7 +38,7 @@ ssh username@server-name.dreamhost.com
 
 If it asks whether to continue connecting, type `yes`. Then enter the user's password. Nothing appears while you type it.
 
-Type the commands in steps 5 to 7 in this window.
+Type the commands in steps 5 to 8 in this window.
 
 ## 5. Let the server read this project
 
@@ -84,7 +84,15 @@ bin/publish
 
 The last line should start with "Published".
 
-## 8. Point the website at the app
+## 8. Choose the household password
+
+This is the one password all the adults use to open the app. Use at least 10 characters; a few unrelated words work well. Don't reuse a password from anywhere else.
+
+```
+/usr/local/php83/bin/php bin/set-password
+```
+
+## 9. Point the website at the app
 
 In the website's settings, [change the web directory](https://help.dreamhost.com/hc/en-us/articles/360041534491-Changing-the-web-directory-assigned-to-a-domain) to this folder inside your user's home folder:
 
@@ -96,9 +104,9 @@ The `/public` part matters: it keeps everything else in the project off the web.
 
 After a few minutes, check these on your phone, using your own address:
 
-- `https://meals.example.com` shows "Database connected" and has no security warning.
+- `https://meals.example.com` asks for the household password and has no security warning. After you sign in, it shows "Database connected".
 - `http://meals.example.com`, without the "s", changes to `https://`.
-- `https://meals.example.com/config.example.php` says "Page not found".
+- `https://meals.example.com/config.example.php` says "Page not found" once you're signed in.
 
 ## Publishing an update
 
@@ -111,13 +119,23 @@ bin/publish
 
 Open the website to check that it still works.
 
+## Changing the household password
+
+Do this if someone forgets it, or if a phone is lost: it signs every device out. Log in as in step 4, then:
+
+```
+cd ~/weekly-meal-planner
+/usr/local/php83/bin/php bin/set-password
+```
+
 ## If something goes wrong
 
 | What you see | What to do |
 | --- | --- |
-| "The app isn't set up yet" | Do step 6. |
+| "The app isn't set up yet" | Do step 6, then step 8. |
 | "The app can't reach its database" | Wait if the hostname is new (up to 4 hours). Otherwise do step 6 again. |
 | "PHP 8.3 or newer is needed" | Check that PHP 8.3 is still offered by DreamHost; the project may need an update. |
-| A DreamHost page, or a list of files | Check the web directory in step 8. |
+| "Too many wrong passwords" | Wait 15 minutes, or set a new password as described above. |
+| A DreamHost page, or a list of files | Check the web directory in step 9. |
 | "The app had a problem" | Look at the website's error log in the DreamHost panel. |
 | `bin/publish` stops partway | It's safe to run again. If it stops again, copy the message, but remove any passwords first. |

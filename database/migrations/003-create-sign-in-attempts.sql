@@ -1,0 +1,5 @@
+CREATE TABLE sign_in_attempts (
+    id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+    ip VARCHAR(45) NOT NULL,
+    attempted_at DATETIME NOT NULL
+);

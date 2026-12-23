@@ -52,7 +52,7 @@ final class CommandsTest extends AppTestCase
         self::assertSame(0, $run['exit'], $run['output']);
         self::assertStringNotContainsString($s['password'], $run['output']);
         self::assertSame(0600, fileperms($path) & 0777);
-        self::assertSame(200, $this->get($this->startApp($path) . '/')['status']);
+        self::assertSame(0, $this->runCommand('migrate', [], $path)['exit']);
     }
 
     public function testConfigureKeepsTheOldSettingsWhenTheNewOnesDoNotWork(): void
@@ -68,5 +68,17 @@ final class CommandsTest extends AppTestCase
         self::assertStringContainsString('Nothing was saved', $run['output']);
         self::assertStringNotContainsString('$wrong', $run['output']);
         self::assertSame($before, file_get_contents($path));
+    }
+
+    public function testSetPasswordRefusesPasswordsThatDoNotMatchOrAreTooShort(): void
+    {
+        $config = $this->writeConfig();
+        $this->runCommand('migrate', [], $config);
+
+        foreach (["long enough one\nlong enough two\n" => "don't match", "short\nshort\n" => 'at least 10'] as $input => $reason) {
+            $run = $this->runCommand('set-password', [], $config, $input);
+            self::assertSame(1, $run['exit']);
+            self::assertStringContainsString($reason, $run['output']);
+        }
     }
 }

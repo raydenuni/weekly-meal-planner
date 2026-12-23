@@ -8,52 +8,56 @@ final class HomePageTest extends AppTestCase
 {
     public function testShowsThatTheAppCanReachItsDatabase(): void
     {
-        $page = $this->get($this->startApp($this->writeConfig()) . '/');
+        $page = $this->openAppSignedIn()->get('/');
 
-        self::assertSame(200, $page['status']);
-        self::assertStringContainsString('Weekly meal planner', $page['body']);
-        self::assertStringContainsString('Database connected', $page['body']);
-        self::assertStringContainsString('width=device-width', $page['body']);
-        self::assertStringNotContainsStringIgnoringCase('x-powered-by', $page['headers']);
+        self::assertSame(200, $page->status);
+        self::assertStringContainsString('Weekly meal planner', $page->body);
+        self::assertStringContainsString('Database connected', $page->body);
+        self::assertStringContainsString('width=device-width', $page->body);
+        self::assertSame([], $page->headers('X-Powered-By'));
         foreach (['host', 'port', 'name', 'user', 'password'] as $setting) {
-            self::assertStringNotContainsString((string) self::databaseSettings()[$setting], $page['body']);
+            self::assertStringNotContainsString((string) self::databaseSettings()[$setting], $page->body);
         }
     }
 
     public function testShowsAPlainErrorWhenTheDatabaseIsUnreachable(): void
     {
-        $url = $this->startApp($this->writeConfig(['password' => 'wrong-secret']));
-        $page = $this->get("$url/");
+        $page = $this->openWith($this->writeConfig(['password' => 'wrong-secret']))->get('/');
 
-        self::assertSame(503, $page['status']);
-        self::assertStringContainsString("can't reach its database", $page['body']);
-        self::assertNothingInternal($page['body']);
+        self::assertSame(503, $page->status);
+        self::assertStringContainsString("can't reach its database", $page->body);
+        self::assertNothingInternal($page->body);
         self::assertStringNotContainsString('wrong-secret', file_get_contents($this->workDir . '/server.log'));
     }
 
     public function testShowsAPlainErrorWhenTheConfigurationIsMissing(): void
     {
-        $page = $this->get($this->startApp($this->workDir . '/missing.php') . '/');
+        $page = $this->openWith($this->workDir . '/missing.php')->get('/');
 
-        self::assertSame(500, $page['status']);
-        self::assertStringContainsString("isn't set up yet", $page['body']);
-        self::assertNothingInternal($page['body']);
+        self::assertSame(500, $page->status);
+        self::assertStringContainsString("isn't set up yet", $page->body);
+        self::assertNothingInternal($page->body);
     }
 
     public function testUnknownAddressesShowANotFoundPage(): void
     {
-        $page = $this->get($this->startApp($this->writeConfig()) . '/no-such-page');
+        $page = $this->openAppSignedIn()->get('/no-such-page');
 
-        self::assertSame(404, $page['status']);
-        self::assertStringContainsString('Page not found', $page['body']);
+        self::assertSame(404, $page->status);
+        self::assertStringContainsString('Page not found', $page->body);
     }
 
-    public function testStylesheetIsServed(): void
+    public function testStylesheetIsServedWithoutSigningIn(): void
     {
-        $url = $this->startApp($this->writeConfig());
-        preg_match('~href="(/assets/[^"]+\.css[^"]*)"~', $this->get("$url/")['body'], $match);
+        $browser = $this->openApp();
+        preg_match('~href="(/assets/[^"]+\.css[^"]*)"~', $browser->get('/sign-in')->body, $match);
 
-        self::assertSame(200, $this->get($url . $match[1])['status']);
+        self::assertSame(200, $browser->get($match[1])->status);
+    }
+
+    private function openWith(string $configPath): Browser
+    {
+        return new Browser($this->startApp($configPath));
     }
 
     private static function assertNothingInternal(string $body): void
