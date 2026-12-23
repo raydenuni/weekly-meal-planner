@@ -30,3 +30,5 @@ Choices:
 - One file is one recipe. When a page holds two, their ingredients are drafted together, and a person removes one set in the review.
 - Photos, older Word files (.doc), and text inside scans aren't read.
 - If the PDF reading improves later, files already loaded aren't read again unless their Drive version changes. A database change that sets `drive_version` to 0 would make them.
+
+2026-12-23: For a PDF with two recipes, the owner was advised to copy the file in Drive, one copy for each recipe, and remove the other's ingredients in the review. About five files need it. Splitting automatically was advised against, because a wrong guess could put an ingredient in the wrong recipe. If there are many more, a "split this recipe" button, where a person chooses the place, would be the next step.

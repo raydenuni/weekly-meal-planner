@@ -133,7 +133,7 @@ Do this once, on a computer. The website must already be working. Google changes
 3. Untick **Notify people**, then click **Share** (or **Send**).
 4. Open the folder and keep its page open. You need the address from your browser in part D.
 
-The app loads each Google Doc, PDF and Word file (.docx) that is directly inside this folder. It skips folders within it, shortcuts, photos and older Word files (.doc). Put one recipe in each file. A scanned PDF is loaded without its text, so you type in its ingredients when you review it. The folder must be in someone's My Drive, not in a shared drive.
+The app loads each Google Doc, PDF and Word file (.docx) that is directly inside this folder. It skips folders within it, shortcuts, photos and older Word files (.doc). Put one recipe in each file. If a PDF has two, make a copy of it in Drive, name each file after one of the recipes, and remove the other one's ingredients when you review. A scanned PDF is loaded without its text, so you type in its ingredients when you review it. The folder must be in someone's My Drive, not in a shared drive.
 
 ### C. Get the key file
 
