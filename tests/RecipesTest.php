@@ -114,7 +114,7 @@ final class RecipesTest extends AppTestCase
         $this->refresh();
         $this->google->remove('a');
 
-        self::assertSame(['Soup', 'Stew'], $this->names($this->refresh()));
+        self::assertSame(['Stew', 'Soup'], $this->names($this->refresh()), 'The removed recipe is listed last.');
     }
 
     public function testAFailedRefreshSaysWhyAndKeepsEverything(): void

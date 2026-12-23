@@ -106,8 +106,17 @@ final class FoodWords
     /** @return list<string> the words that say which food it is, without plurals */
     private static function words(string $name): array
     {
-        preg_match_all('~\p{L}+~u', mb_strtolower($name), $match);
-        $words = array_map(static fn (string $word) => match (true) {
+        $words = preg_grep('~\p{L}~u', self::singular($name));
+        // "Garlic cloves" and "egg yolks" are the garlic and the eggs.
+        $kinds = [...explode('|', self::KINDS), 'yolk', 'white', 'clove', 'juice', 'zest', 'leaf', 'cube'];
+        return array_values(array_unique(array_diff($words, $kinds) ?: $words));
+    }
+
+    /** @return list<string> every word and number in the name, in lower case and without plurals */
+    public static function singular(string $name): array
+    {
+        preg_match_all('~\p{L}+|\p{N}+~u', mb_strtolower($name), $match);
+        return array_map(static fn (string $word) => match (true) {
             in_array($word, ['veg', 'veggie'], true) => 'vegetable',
             in_array($word, ['chili', 'chilies', 'chillies'], true) => 'chilli',
             $word === 'leaves' => 'leaf',
@@ -116,8 +125,5 @@ final class FoodWords
             strlen($word) > 3 && str_ends_with($word, 's') && !str_ends_with($word, 'ss') => substr($word, 0, -1),
             default => $word,
         }, $match[0]);
-        // "Garlic cloves" and "egg yolks" are the garlic and the eggs.
-        $kinds = [...explode('|', self::KINDS), 'yolk', 'white', 'clove', 'juice', 'zest', 'leaf', 'cube'];
-        return array_values(array_unique(array_diff($words, $kinds) ?: $words));
     }
 }

@@ -17,7 +17,11 @@
 <?php foreach ($unreviewed as $recipe): ?>
             <li>
                 <a href="/recipes/<?= $recipe['id'] ?>"><?= $e($recipe['name']) ?></a>
-                <span class="summary waiting"><?= $recipe['reviewedBefore'] ? 'Needs review again: check flagged ingredients' : 'Needs review' ?></span>
+                <span class="summary waiting"><?= match (true) {
+                    $recipe['changed'] => 'Needs review again: the document changed',
+                    $recipe['reviewedBefore'] => 'Needs review again: check flagged ingredients',
+                    default => 'Needs review',
+                } ?></span>
             </li>
 <?php endforeach ?>
         </ul>
@@ -33,6 +37,18 @@
 <?php endforeach ?>
         </ul>
 <?php endif ?>
-<?php if (!$unreviewed && !$reviewed && $isConnected): ?>
+<?php if ($removed): ?>
+        <h2>Removed from Drive (<?= count($removed) ?>)</h2>
+        <p class="hint">Their documents aren't in the recipe folder any more, so these can't be suggested. Their details and ratings are kept.</p>
+        <ul class="cards">
+<?php foreach ($removed as $recipe): ?>
+            <li>
+                <a href="/recipes/<?= $recipe['id'] ?>"><?= $e($recipe['name']) ?></a>
+                <span class="summary">Removed from Drive</span>
+            </li>
+<?php endforeach ?>
+        </ul>
+<?php endif ?>
+<?php if (!$unreviewed && !$reviewed && !$removed && $isConnected): ?>
         <p>No recipes yet. Put each recipe in its own Google Doc, directly inside the recipe folder.</p>
 <?php endif ?>
