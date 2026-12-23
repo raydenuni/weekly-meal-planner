@@ -12,13 +12,14 @@
 <?php if ($note !== null): ?>
         <p class="note"><?= $e($note) ?></p>
 <?php endif ?>
-<?php $unsafe = array_column(array_filter($days, static fn (array $day) => $day['allergens']), 'name') ?>
+<?php $isUnsafe = static fn (array $day) => $day['allergens'] || ($day['side']['allergens'] ?? []) || ($day['leftovers']['allergens'] ?? []) ?>
+<?php $unsafe = array_column(array_filter($days, $isUnsafe), 'name') ?>
 <?php if ($unsafe): ?>
         <p class="problem">Allergy warning for <?= $e(implode(', ', $unsafe)) ?>. See below.</p>
 <?php endif ?>
 <?php if (!$days): ?>
         <p>There's no plan for this week. Plans are made for the week ahead.</p>
-<?php elseif (in_array(null, array_column($days, 'meal'), true)): ?>
+<?php elseif ($unfilled): ?>
 <?php if (!$isNext): ?>
         <p>Some days are empty because no meal could be suggested when this plan was made.</p>
 <?php elseif ($hasMeals): ?>
@@ -29,13 +30,20 @@
 <?php endif ?>
 <?php if ($days): ?>
         <ol class="week">
-<?php foreach ($days as ['key' => $key, 'name' => $name, 'date' => $date, 'meal' => $meal, 'allergens' => $allergens, 'pinned' => $pinned, 'state' => $state, 'note' => $dayNote]): ?>
-            <li<?= $allergens ? ' class="unsafe"' : '' ?> id="day-<?= $key ?>">
+<?php foreach ($days as $entry): ?>
+<?php ['key' => $key, 'name' => $name, 'date' => $date, 'kind' => $kind, 'meal' => $meal, 'allergens' => $allergens, 'side' => $side, 'leftovers' => $leftovers, 'pinned' => $pinned, 'state' => $state, 'note' => $dayNote] = $entry ?>
+            <li<?= $isUnsafe($entry) ? ' class="unsafe"' : '' ?> id="day-<?= $key ?>">
                 <h2><?= $name ?> <span class="date"><?= $date ?></span></h2>
 <?php if ($dayNote !== null): ?>
                 <p class="note"><?= $e($dayNote) ?></p>
 <?php endif ?>
-<?php if ($meal === null): ?>
+<?php $marked = $kind !== MealPlanner\DayKind::Meal ?>
+<?php if ($marked): ?>
+                <p class="marked"><?= $kind->label() ?></p>
+<?php if ($leftovers !== null): ?>
+<?php require __DIR__ . '/leftovers.php' ?>
+<?php endif ?>
+<?php elseif ($meal === null): ?>
                 <p class="no-dinner">No dinner suggested</p>
 <?php else: ?>
                 <p class="dinner"><a href="<?= $meal->path() ?>"><?= $e($meal->name) ?></a></p>
@@ -47,6 +55,9 @@
 <?php endif ?>
 <?php if ($meal->gone): ?>
                 <p class="gone"><?= $meal->kind === MealPlanner\MealKind::QuickMeal ? 'Retired' : 'No longer in the recipe folder' ?> since it was planned</p>
+<?php endif ?>
+<?php if ($side !== null): ?>
+<?php require __DIR__ . '/side.php' ?>
 <?php endif ?>
 <?php endif ?>
 <?php if ($pinned): ?>
@@ -62,7 +73,7 @@
                         <button class="quiet" id="pin-<?= $key ?>" aria-label="<?= $pinned ? 'Unpin' : 'Pin' ?> <?= $name ?>'s dinner"><?= $pinned ? 'Unpin' : 'Pin' ?></button>
                     </form>
 <?php endif ?>
-<?php if (!$pinned): ?>
+<?php if (!$pinned && !$marked): ?>
                     <form method="post" action="<?= $action ?>/reroll" class="plan-action">
                         <input type="hidden" name="seen" value="<?= $state ?>">
                         <button class="quiet" id="reroll-<?= $key ?>" aria-label="Reroll <?= $name ?>'s dinner">Reroll</button>

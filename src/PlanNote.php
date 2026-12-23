@@ -13,6 +13,9 @@ enum PlanNote: string
     case Unavailable = 'unavailable';
     case NothingRerolled = 'nothing';
     case SomeKept = 'some-kept';
+    case Marked = 'marked';
+    case NoSideHere = 'no-side';
+    case SideUnavailable = 'side-unavailable';
 
     public function message(): string
     {
@@ -21,8 +24,11 @@ enum PlanNote: string
             self::Pinned => "It's pinned, so it wasn't rerolled. Unpin it first.",
             self::NoOtherMeal => "There's no other meal to suggest that everyone can eat, so it wasn't changed.",
             self::Unavailable => "That meal can't be chosen any more.",
-            self::NothingRerolled => 'Nothing changed. Every day is pinned, or there is no other meal to suggest.',
+            self::NothingRerolled => 'Nothing changed. Every day is pinned or marked, or there is no other meal to suggest.',
             self::SomeKept => 'Some days kept their meal, because there is no other one to suggest.',
+            self::Marked => "A day marked as eating out, leftovers or no dinner isn't rerolled. Suggest a dinner for it first.",
+            self::NoSideHere => 'Only a main recipe can have a side.',
+            self::SideUnavailable => "That side can't be added.",
         };
     }
 }

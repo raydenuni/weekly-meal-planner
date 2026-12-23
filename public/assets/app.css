@@ -589,3 +589,22 @@ input[type="checkbox"] {
         align-items: start;
     }
 }
+
+/* Sides and special days. */
+.marked {
+    font-weight: 600;
+}
+
+.week .side {
+    margin-top: -0.25rem;
+}
+
+.day-actions a:first-child {
+    padding-left: 0;
+}
+
+.day-marks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
