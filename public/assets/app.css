@@ -95,6 +95,80 @@ h1 {
     padding: 0.375rem 0;
 }
 
+.day-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.day-actions button {
+    min-width: 5.5rem;
+}
+
+.day-actions a {
+    padding: 0.625rem 0.5rem;
+}
+
+.pinned {
+    font-weight: 600;
+}
+
+.pinned::before {
+    content: "📌 " / "";
+}
+
+.note {
+    padding: 0.5rem 0.75rem;
+    border: 2px solid var(--line);
+    border-radius: 0.5rem;
+    font-weight: 600;
+}
+
+.reroll-week button {
+    width: 100%;
+    margin-bottom: 1.25rem;
+}
+
+/* Kept for screen readers only. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.meal-choices {
+    margin: 0 0 1rem;
+    padding: 0;
+    list-style: none;
+}
+
+.meal-choices li {
+    padding: 0.375rem 0;
+    overflow-wrap: anywhere;
+}
+
+.meal-choices li.unsafe {
+    margin: 0.5rem 0;
+    padding: 0.5rem;
+    border: 3px solid var(--bad);
+    border-radius: 0.5rem;
+}
+
+.meal-choices button {
+    width: 100%;
+    text-align: left;
+}
+
+.meal-choices p {
+    margin: 0.25rem 0 0;
+}
+
 .no-dinner,
 .gone {
     font-style: italic;

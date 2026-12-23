@@ -7,6 +7,11 @@
             <a href="/">Next week</a>
 <?php endif ?>
         </p>
+        <p class="visually-hidden" id="plan-status" role="status"></p>
+        <div id="plan" data-state="<?= $weekState ?>">
+<?php if ($note !== null): ?>
+        <p class="note"><?= $e($note) ?></p>
+<?php endif ?>
 <?php $unsafe = array_column(array_filter($days, static fn (array $day) => $day['allergens']), 'name') ?>
 <?php if ($unsafe): ?>
         <p class="problem">Allergy warning for <?= $e(implode(', ', $unsafe)) ?>. See below.</p>
@@ -24,9 +29,12 @@
 <?php endif ?>
 <?php if ($days): ?>
         <ol class="week">
-<?php foreach ($days as ['name' => $name, 'date' => $date, 'meal' => $meal, 'allergens' => $allergens]): ?>
-            <li<?= $allergens ? ' class="unsafe"' : '' ?>>
+<?php foreach ($days as ['key' => $key, 'name' => $name, 'date' => $date, 'meal' => $meal, 'allergens' => $allergens, 'pinned' => $pinned, 'state' => $state, 'note' => $dayNote]): ?>
+            <li<?= $allergens ? ' class="unsafe"' : '' ?> id="day-<?= $key ?>">
                 <h2><?= $name ?> <span class="date"><?= $date ?></span></h2>
+<?php if ($dayNote !== null): ?>
+                <p class="note"><?= $e($dayNote) ?></p>
+<?php endif ?>
 <?php if ($meal === null): ?>
                 <p class="no-dinner">No dinner suggested</p>
 <?php else: ?>
@@ -41,9 +49,39 @@
                 <p class="gone"><?= $meal->kind === MealPlanner\MealKind::QuickMeal ? 'Retired' : 'No longer in the recipe folder' ?> since it was planned</p>
 <?php endif ?>
 <?php endif ?>
+<?php if ($pinned): ?>
+                <p class="pinned">Pinned</p>
+<?php endif ?>
+<?php if ($changeable): ?>
+<?php $action = $week->path() . "/days/$key" ?>
+                <div class="day-actions">
+<?php if ($meal !== null): ?>
+                    <form method="post" action="<?= $action ?>/pin" class="plan-action">
+                        <input type="hidden" name="seen" value="<?= $state ?>">
+                        <input type="hidden" name="pinned" value="<?= $pinned ? '0' : '1' ?>">
+                        <button class="quiet" id="pin-<?= $key ?>" aria-label="<?= $pinned ? 'Unpin' : 'Pin' ?> <?= $name ?>'s dinner"><?= $pinned ? 'Unpin' : 'Pin' ?></button>
+                    </form>
+<?php endif ?>
+<?php if (!$pinned): ?>
+                    <form method="post" action="<?= $action ?>/reroll" class="plan-action">
+                        <input type="hidden" name="seen" value="<?= $state ?>">
+                        <button class="quiet" id="reroll-<?= $key ?>" aria-label="Reroll <?= $name ?>'s dinner">Reroll</button>
+                    </form>
+<?php endif ?>
+                    <a href="<?= $action ?>" aria-label="Change <?= $name ?>'s dinner">Change</a>
+                </div>
+<?php endif ?>
             </li>
 <?php endforeach ?>
         </ol>
+<?php if ($changeable): ?>
+        <script src="/assets/week.js" defer></script>
+        <form method="post" action="<?= $week->path() ?>/reroll" class="plan-action reroll-week">
+            <input type="hidden" name="seen" value="<?= $weekState ?>">
+            <button id="reroll-week">Reroll <?= $isCurrent ? 'unpinned days from today' : 'all unpinned days' ?></button>
+        </form>
+<?php endif ?>
         <p class="hint">The app compares ingredients with everyone's allergies, but it can miss something. Always check the labels for allergens.</p>
 <?php endif ?>
+        </div>
         <p>Weeks start on Monday in the <?= $e(str_replace('_', ' ', $timeZone)) ?> time zone. <a href="/time-zone">Change</a></p>

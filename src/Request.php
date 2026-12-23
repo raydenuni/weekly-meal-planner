@@ -10,6 +10,7 @@ final readonly class Request
      * @param array<string, mixed> $form
      * @param array<string, mixed> $cookies
      * @param array<string, mixed> $server
+     * @param array<string, mixed> $query
      */
     public function __construct(
         public string $method,
@@ -17,6 +18,7 @@ final readonly class Request
         private array $form,
         private array $cookies,
         private array $server,
+        private array $query = [],
     ) {
     }
 
@@ -29,6 +31,7 @@ final readonly class Request
             $_POST,
             $_COOKIE,
             $_SERVER,
+            $_GET,
         );
     }
 
@@ -37,6 +40,13 @@ final readonly class Request
     {
         $value = $this->form[$name] ?? '';
         return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
+    }
+
+    /** A value from the address, after the "?", or an empty string if it's missing or isn't text. */
+    public function query(string $name): string
+    {
+        $value = $this->query[$name] ?? '';
+        return is_string($value) ? $value : '';
     }
 
     /** The text values sent under one name by several inputs, such as rows of a form, in the order they were sent. @return list<string> */

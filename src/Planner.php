@@ -23,15 +23,56 @@ final class Planner
      */
     public static function fill(array $days, array $kept, array $meals, Randomizer $random): array
     {
+        return self::draw($days, $kept, $meals, $random, []);
+    }
+
+    /**
+     * Like fill(), but each day gets a different meal from the one it has, whenever there is another, even if that
+     * means using one twice.
+     *
+     * @param list<string> $days
+     * @param array<string, string> $kept
+     * @param list<Meal> $meals
+     * @param array<string, string> $replaced the keys of the meals that the days have now, by date
+     * @return array<string, Meal>
+     */
+    public static function replace(array $days, array $kept, array $meals, Randomizer $random, array $replaced): array
+    {
+        // A day at a time can leave the last one only its old meal or a repeat, so try a few times.
+        $best = [];
+        $fewest = null;
+        for ($attempt = 0; $attempt < 50; $attempt++) {
+            $chosen = self::draw($days, $kept, $meals, $random, $replaced);
+            $uses = array_count_values([...array_values($kept), ...array_map(static fn (Meal $meal) => $meal->key(), array_values($chosen))]);
+            // Lowest when meals are spread most evenly.
+            $repeats = array_sum(array_map(static fn (int $times) => $times * $times, $uses));
+            if ($fewest === null || $repeats < $fewest) {
+                [$best, $fewest] = [$chosen, $repeats];
+            }
+        }
+        return $best;
+    }
+
+    /**
+     * @param list<string> $days
+     * @param array<string, string> $kept
+     * @param list<Meal> $meals
+     * @param array<string, string> $replaced
+     * @return array<string, Meal>
+     */
+    private static function draw(array $days, array $kept, array $meals, Randomizer $random, array $replaced): array
+    {
         if (!$meals) {
             return [];
         }
         $chosen = [];
         $week = $kept;
         foreach ($days as $day) {
+            $old = $replaced[$day] ?? null;
+            $others = array_filter($meals, static fn (Meal $meal) => $meal->key() !== $old) ?: $meals;
             $uses = array_count_values($week);
-            $fewest = min(array_map(static fn (Meal $meal) => $uses[$meal->key()] ?? 0, $meals));
-            $choices = array_filter($meals, static fn (Meal $meal) => ($uses[$meal->key()] ?? 0) === $fewest);
+            $fewest = min(array_map(static fn (Meal $meal) => $uses[$meal->key()] ?? 0, $others));
+            $choices = array_filter($others, static fn (Meal $meal) => ($uses[$meal->key()] ?? 0) === $fewest);
             $near = array_map(static fn (string $step) => $week[self::shift($day, $step)] ?? null, ['-1 day', '+1 day']);
             $choices = array_filter($choices, static fn (Meal $meal) => !in_array($meal->key(), $near, true)) ?: $choices;
 
