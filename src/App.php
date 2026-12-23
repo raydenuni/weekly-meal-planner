@@ -73,7 +73,7 @@ final class App
             ...(new WeekPages($household, $plans, $dinners, $allergies, $config, $history, $lunches, $adultLunches))->routes(),
             ...$lunches->routes(),
             ...$adultLunches->routes(),
-            ...(new ShoppingListPages($shopping, $plans, $history, $household, $config))->routes(),
+            ...(new ShoppingListPages($shopping, new ShoppingEdits($database), $plans, $history, $household, $config))->routes(),
             ...(new LunchItemPages($lunchItems))->routes(),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),

@@ -771,3 +771,88 @@ textarea {
     color: inherit;
     font: inherit;
 }
+
+/* Ticking an item: the whole line with its name is the button. */
+.tick-button {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    padding: 0.25rem 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    font-weight: 400;
+}
+
+.tick-button .item-name {
+    min-width: 0;
+}
+
+.box {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 2px solid var(--line);
+    border-radius: 0.25rem;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.tick-button[aria-checked="true"] .box {
+    border-color: var(--good);
+    background: var(--good);
+    color: var(--on-good);
+}
+
+.tick-button[aria-checked="true"] .box::before {
+    content: "✓";
+}
+
+.unticked .item-name {
+    font-weight: 400;
+    text-decoration: line-through;
+}
+
+.unticked .item-amounts,
+.unticked .item-uses {
+    font-style: italic;
+}
+
+.have {
+    font-weight: 600;
+}
+
+.extras {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+}
+
+.extra {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+}
+
+.extra p {
+    margin: 0;
+}
+
+.extra a {
+    display: inline-block;
+    padding: 0.625rem 0;
+}
+
+.add-extra button,
+.remove-extra {
+    width: 100%;
+}
+
+.remove-extra {
+    margin-top: 1.5rem;
+}
