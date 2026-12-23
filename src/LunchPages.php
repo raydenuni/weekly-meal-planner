@@ -91,6 +91,12 @@ final readonly class LunchPages
         ];
     }
 
+    /** What a page shows of the whole week's lunches, to tell whether they have changed since. */
+    public function weekState(Week $week): string
+    {
+        return LunchPlans::weekState($week, $this->lunches->saved($week));
+    }
+
     /**
      * @param array<int, array<string, mixed>> $active
      * @return list<string> why a group has nothing to suggest, for each that hasn't

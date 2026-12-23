@@ -13,6 +13,7 @@ final readonly class HistoryPages
         private MealHistory $history,
         private Meals $meals,
         private Config $config,
+        private LunchPages $lunches,
     ) {
     }
 
@@ -36,7 +37,7 @@ final readonly class HistoryPages
         if ($zone === null || $week->key() >= Week::at($this->config->now(), $zone)->key() || $this->plans->isApproved($week)) {
             return Response::redirect($week->path());
         }
-        return Response::page('approve-past', ['title' => 'Approve a past week?', 'week' => $week, 'seen' => $seen]);
+        return Response::page('approve-past', ['title' => 'Approve a past week?', 'week' => $week, 'seen' => $seen, 'lunchesSeen' => $this->lunches->weekState($week)]);
     }
 
     /** Any week up to next week, so that one nobody approved in time isn't lost to history. */
@@ -50,7 +51,12 @@ final readonly class HistoryPages
         if ($week->key() > Week::at($this->config->now(), $zone)->next()->key()) {
             throw new NotFound("Too soon to approve $monday.");
         }
-        $note = $this->plans->approve($week, $request->field('seen'), $this->config->now());
+        $note = $this->plans->approve(
+            $week,
+            $request->field('seen'),
+            $this->config->now(),
+            fn () => $request->field('lunches_seen') === $this->lunches->weekState($week),
+        );
         return Response::redirect($week->path() . ($note === null ? '' : "?note=$note->value") . '#plan');
     }
 

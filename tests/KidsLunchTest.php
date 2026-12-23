@@ -398,8 +398,7 @@ final class KidsLunchTest extends AppTestCase
     {
         $this->addItems(5, 5, 0);
         $page = $this->browser->get('/');
-        preg_match('~action="' . self::WEEK . '/approve".*?name="seen" value="(\w+)"~s', $page->html, $seen);
-        $this->browser->post(self::WEEK . '/approve', ['seen' => $seen[1]]);
+        $this->approve($page);
         $this->addItems(0, 0, 2);
 
         $page = $this->browser->get('/');
@@ -411,6 +410,19 @@ final class KidsLunchTest extends AppTestCase
         $page = $this->browser->get('/');
         self::assertNotContains(null, array_column(self::lunches($page), 'snack'));
         self::assertStringContainsString('>Approved<', $page->html);
+    }
+
+    public function testApprovingAPageFromBeforeALunchChangedIsRefused(): void
+    {
+        $this->addItems(5, 5, 5);
+        $old = $this->browser->get('/');
+        $this->actOnLunches($old);
+
+        $this->approve($old);
+        self::assertStringContainsString('Draft:', $this->browser->get('/')->body);
+
+        $this->approve($this->browser->get('/'));
+        self::assertStringContainsString('>Approved<', $this->browser->get('/')->html);
     }
 
     public function testPastWeeksShowTheirLunchesAndCantBeChanged(): void
@@ -481,6 +493,13 @@ final class KidsLunchTest extends AppTestCase
         return preg_match('~<form method="post" action="' . $path . '"[^>]*>(.*?)</form>~s', $page->html, $match)
             ? self::hidden($match[1])
             : null;
+    }
+
+    /** Approves next week as a page shows it. */
+    private function approve(Page $page): Page
+    {
+        self::assertSame(1, preg_match('~<form method="post" action="' . self::WEEK . '/approve">.*?</form>~s', $page->html, $form));
+        return $this->browser->post(self::WEEK . '/approve', self::hidden($form[0]));
     }
 
     /** @return array<string, string> */

@@ -17,6 +17,11 @@ abstract class AppTestCase extends TestCase
     private array $servers = [];
     protected string $workDir;
     protected string $config;
+    /** Whether tests set up the tables themselves, so must start without any. Otherwise openApp() reuses them. */
+    protected const NEEDS_EMPTY_DATABASE = false;
+    /** Whether this worker's database has the app's own tables and no others. */
+    private static bool $hasTables = false;
+
     /** @var array<string, mixed> settings besides the database */
     private array $settings = [];
 
@@ -24,7 +29,9 @@ abstract class AppTestCase extends TestCase
     {
         $this->workDir = sys_get_temp_dir() . '/meal-planner-' . bin2hex(random_bytes(6));
         mkdir($this->workDir);
-        $this->emptyDatabase();
+        if (static::NEEDS_EMPTY_DATABASE) {
+            $this->emptyDatabase();
+        }
     }
 
     protected function tearDown(): void
@@ -63,7 +70,13 @@ abstract class AppTestCase extends TestCase
     {
         $this->config = $this->writeConfig();
         $this->setClock('2026-03-04 12:00');
-        $this->succeed($this->runCommand('migrate', [], $this->config));
+        if (self::$hasTables) {
+            self::emptyTables();
+        } else {
+            $this->emptyDatabase();
+            $this->succeed($this->runCommand('migrate', [], $this->config));
+            self::$hasTables = true;
+        }
         $this->setPassword(self::PASSWORD);
         return new Browser($this->startApp($this->config));
     }
@@ -183,11 +196,31 @@ abstract class AppTestCase extends TestCase
         return new PDO("mysql:host={$s['host']};port={$s['port']};dbname={$s['name']}", $s['user'], $s['password']);
     }
 
+    /** Runs SQL that later tests couldn't work with, so they start again from an empty database. */
+    protected function breakTables(string $sql): void
+    {
+        self::$hasTables = false;
+        self::database()->exec($sql);
+    }
+
     private function emptyDatabase(): void
     {
+        self::$hasTables = false;
         $s = self::databaseSettings();
         $server = new PDO("mysql:host={$s['host']};port={$s['port']}", $s['user'], $s['password']);
         $server->exec("DROP DATABASE IF EXISTS `{$s['name']}`");
         $server->exec("CREATE DATABASE `{$s['name']}` CHARACTER SET utf8mb4");
+    }
+
+    /** Much faster than creating the tables again for each test. */
+    private static function emptyTables(): void
+    {
+        $database = self::database();
+        $database->exec('SET FOREIGN_KEY_CHECKS = 0');
+        foreach ($database->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
+            if ($table !== 'schema_migrations' && $database->query("SELECT 1 FROM `$table` LIMIT 1")->fetchColumn()) {
+                $database->exec("TRUNCATE TABLE `$table`");
+            }
+        }
     }
 }

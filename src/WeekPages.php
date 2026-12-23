@@ -50,7 +50,7 @@ final readonly class WeekPages
                 $request->field('seen'), $this->config->random(), $this->history->lastEaten($this->today()),
             )),
             'POST /weeks/{date}/days/{date}/move' => fn (Request $request, string $monday, string $day) => $this->inTimeZone(fn (Week $current) => $this->move($request, $monday, $day, $current)),
-            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config))->routes(),
+            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config, $this->lunches))->routes(),
             'GET /time-zone' => fn () => $this->timeZoneForm($this->household->timeZone()?->getName()),
             'POST /time-zone' => $this->setTimeZone(...),
         ];

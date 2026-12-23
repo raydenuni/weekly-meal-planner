@@ -7,6 +7,8 @@ namespace MealPlanner\Tests;
 /** The commands the owner runs on the server: configure and migrate. */
 final class CommandsTest extends AppTestCase
 {
+    protected const NEEDS_EMPTY_DATABASE = true;
+
     public function testMigrateAppliesEachChangeOnceAndIsSafeToRunTwice(): void
     {
         $config = $this->writeConfig();

@@ -42,7 +42,7 @@ Choices the ticket left open:
 With ticket 13, which was built at the same time:
 
 - Lunches are under the same week as dinners, so approval covers them, and an approved plan can still be changed. The app doesn't fill an approved plan by itself.
-- **Gap:** approval is refused if a dinner changed since the page was opened, but not if only a lunch did. Closing it means including the lunches in what `WeekPlans::approve()` compares.
+- Approval is refused if a dinner or a lunch changed since the page was opened. `WeekPlans::approve()` takes a check for the rest of the plan; add the adults' lunches to it.
 
 For ticket 16:
 

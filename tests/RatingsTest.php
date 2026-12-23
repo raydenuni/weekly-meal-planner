@@ -152,7 +152,7 @@ final class RatingsTest extends AppTestCase
     {
         $alex = $this->addProfile('Alex');
         $meal = $this->addMeal('Tacos');
-        self::database()->exec('DROP TABLE ratings');
+        $this->breakTables('DROP TABLE ratings');
 
         $page = $this->rate($meal, $alex, 'up');
 
