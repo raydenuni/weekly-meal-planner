@@ -44,7 +44,7 @@ done
 mysql --no-defaults -uroot -S "$work/s" <<'SQL'
 CREATE DATABASE IF NOT EXISTS meal_planner CHARACTER SET utf8mb4;
 CREATE USER IF NOT EXISTS 'db_local_user'@'%' IDENTIFIED BY 'local-only';
-GRANT ALL ON meal_planner.* TO 'db_local_user'@'%';
+GRANT ALL ON `meal\_planner%`.* TO 'db_local_user'@'%';
 SQL
 
 export TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=$port TEST_DB_NAME=meal_planner TEST_DB_USER=db_local_user TEST_DB_PASSWORD=local-only

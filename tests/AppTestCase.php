@@ -43,7 +43,8 @@ abstract class AppTestCase extends TestCase
         return [
             'host' => getenv('TEST_DB_HOST') ?: self::fail('Run the tests with bin/test.'),
             'port' => (int) getenv('TEST_DB_PORT'),
-            'name' => getenv('TEST_DB_NAME'),
+            // Tests run side by side, so each worker has its own database.
+            'name' => getenv('TEST_DB_NAME') . '_' . (getenv('TEST_TOKEN') ?: '1'),
             'user' => getenv('TEST_DB_USER'),
             'password' => getenv('TEST_DB_PASSWORD'),
         ];
@@ -184,10 +185,9 @@ abstract class AppTestCase extends TestCase
 
     private function emptyDatabase(): void
     {
-        $database = self::database();
-        $database->exec('SET FOREIGN_KEY_CHECKS = 0');
-        foreach ($database->query('SHOW TABLES')->fetchAll(PDO::FETCH_COLUMN) as $table) {
-            $database->exec("DROP TABLE `$table`");
-        }
+        $s = self::databaseSettings();
+        $server = new PDO("mysql:host={$s['host']};port={$s['port']}", $s['user'], $s['password']);
+        $server->exec("DROP DATABASE IF EXISTS `{$s['name']}`");
+        $server->exec("CREATE DATABASE `{$s['name']}` CHARACTER SET utf8mb4");
     }
 }

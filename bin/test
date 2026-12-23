@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Runs all tests against a temporary MySQL server. Extra arguments go to PHPUnit.
+# Runs all tests against a temporary MySQL server. Tests run side by side, each
+# worker with its own database. Extra arguments go to PHPUnit, such as --filter Profiles.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -d vendor ] || composer install --quiet
-bin/with-mysql vendor/bin/phpunit "$@"
+bin/with-mysql vendor/bin/paratest --functional "$@"
