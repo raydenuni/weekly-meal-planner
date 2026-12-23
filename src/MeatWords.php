@@ -27,11 +27,12 @@ final class MeatWords
         'capocollo', 'bresaola', 'mortadella', 'pastrami', 'jamon', 'kabanos', 'cabanos', 'kielbasa', 'bratwurst', 'knockwurst', 'liverwurst',
         'wurst', 'frankfurter', 'wiener', 'hot dog', 'hotdog', 'bologna', 'andouille', 'andouillette', 'boudin', 'morcilla', 'sobrasada',
         'lap cheong', 'char siu', 'jerky', 'biltong', 'spam', 'charcuterie', 'cold cuts', 'scratchings', 'crackling', 'carbonara',
+        'carnitas', 'barbacoa', 'al pastor', 'chicharron', 'carne asada', 'souvlaki',
         // Fish
         'fish', 'salmon', 'tuna', 'cod', 'codfish', 'haddock', 'hake', 'pollock', 'coley', 'plaice', 'sole', 'halibut', 'turbot', 'brill', 'trout',
         'mackerel', 'sardine', 'pilchard', 'anchovy', 'anchovies', 'herring', 'kipper', 'sprat', 'whitebait', 'whiting', 'eel', 'bass', 'bream',
         'snapper', 'grouper', 'tilapia', 'mahi mahi', 'marlin', 'carp', 'perch', 'pike', 'skate', 'pomfret', 'barramundi', 'roe', 'caviar',
-        'taramasalata', 'tarama', 'surimi', 'crabstick', 'crab stick', 'bonito', 'katsuobushi', 'furikake', 'dashi',
+        'taramasalata', 'tarama', 'surimi', 'crabstick', 'crab stick', 'bonito', 'katsuobushi', 'furikake', 'dashi', 'lox', 'unagi', 'tobiko', 'ikura', 'masago',
         // Shellfish
         'seafood', 'sea food', 'shellfish', 'shrimp', 'prawn', 'crab', 'lobster', 'crayfish', 'crawfish', 'langoustine', 'langouste', 'scampi',
         'krill', 'mussel', 'clam', 'oyster', 'scallop', 'cockle', 'whelk', 'winkle', 'squid', 'calamari', 'octopus', 'cuttlefish', 'abalone',
