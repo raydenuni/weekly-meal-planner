@@ -55,13 +55,17 @@ final class App
 
     private function signedInPage(Request $request, PDO $database, Config $config): Response
     {
+        $recipes = new Recipes($database, $config->now());
+        $meals = new QuickMeals($database);
+        $ratings = new Ratings($database);
         $routes = [
             'GET /' => fn () => Response::page('home', ['title' => 'Weekly meal planner']),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
             ...(new ProfilePages(new Profiles($database)))->routes(),
-            ...(new RecipePages(new Recipes($database, $config->now()), $config))->routes(),
-            ...(new QuickMealPages(new QuickMeals($database)))->routes(),
+            ...(new RecipePages($recipes, $ratings, $config))->routes(),
+            ...(new QuickMealPages($meals, $ratings))->routes(),
+            ...(new RatingPages($ratings, $meals, $recipes))->routes(),
         ];
         try {
             foreach ($routes as $route => $handler) {

@@ -1,3 +1,7 @@
+<?php if ($saved): ?>
+<?php require __DIR__ . '/ratings.php' ?>
+        <h2>Name and ingredients</h2>
+<?php endif ?>
         <form method="post" action="<?= $saved ? '/quick-meals/' . $saved['id'] : '/quick-meals' ?>">
 <?php require __DIR__ . '/problem.php' ?>
             <label for="name">Name</label>

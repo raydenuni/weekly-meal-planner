@@ -4,4 +4,5 @@
 <?php else: ?>
         <div class="recipe-text"><?= $e($text) ?></div>
 <?php endif ?>
+<?php require __DIR__ . '/ratings.php' ?>
         <p><a href="/recipes">All recipes</a></p>

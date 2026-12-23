@@ -6,7 +6,7 @@ namespace MealPlanner;
 
 final readonly class RecipePages
 {
-    public function __construct(private Recipes $recipes, private Config $config)
+    public function __construct(private Recipes $recipes, private Ratings $ratings, private Config $config)
     {
     }
 
@@ -51,6 +51,8 @@ final readonly class RecipePages
             'title' => $recipe['name'],
             'text' => $recipe['text'],
             'link' => 'https://docs.google.com/document/d/' . rawurlencode($recipe['drive_id']) . '/edit',
+            'mealPath' => MealKind::Recipe->path($id),
+            'ratings' => $this->ratings->forMeal(MealKind::Recipe, $id),
         ]);
     }
 }

@@ -9,7 +9,7 @@ final readonly class QuickMealPages
 {
     private const SPARE_ROWS = 3;
 
-    public function __construct(private QuickMeals $meals)
+    public function __construct(private QuickMeals $meals, private Ratings $ratings)
     {
     }
 
@@ -96,6 +96,8 @@ final readonly class QuickMealPages
             'name' => $name,
             'rows' => $rows,
             'problem' => $problem,
+            'mealPath' => $saved ? MealKind::QuickMeal->path($saved['id']) : null,
+            'ratings' => $saved ? $this->ratings->forMeal(MealKind::QuickMeal, $saved['id']) : [],
         ], $status);
     }
 
