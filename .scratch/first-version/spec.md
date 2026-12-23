@@ -1,8 +1,8 @@
 # Spec: first version of the weekly meal planner
 
-Status: needs-triage
+Status: ready-for-agent
 
-Awaiting the owner's review. Change to `ready-for-agent` once approved. Terms are defined in `GLOSSARY.md`.
+Approved by the owner on 2026-12-23. Terms are defined in `GLOSSARY.md`.
 
 ## Problem Statement
 
@@ -148,7 +148,7 @@ A phone-first website that drafts a week plan from the household's own recipes a
 
 ## Further Notes
 
-These details were not discussed and are proposed here for the owner to check:
+These details were proposed while writing the spec, and the owner has approved them:
 
 - A recipe must be reviewed once before it can be suggested (stories 16 and 17).
 - The leftover lunch is planned Monday to Friday, like the kids' lunches. Other adults' lunches aren't planned.
