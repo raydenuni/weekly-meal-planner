@@ -1,8 +1,20 @@
-        <p><a href="<?= $e($link) ?>" rel="noreferrer">Open the original in Google Docs</a></p>
-<?php if ($text === ''): ?>
-        <p>This document is empty.</p>
+<?php if ($recipe['reviewed']): ?>
+        <p class="status">Reviewed</p>
 <?php else: ?>
-        <div class="recipe-text"><?= $e($text) ?></div>
+        <p class="status waiting">Needs review</p>
+        <p class="hint">Check what the app guessed from the text. A recipe can't be suggested until someone has.</p>
+        <form method="get" action="/recipes/<?= $recipe['id'] ?>/review"><button>Review this recipe</button></form>
+<?php endif ?>
+<?php require __DIR__ . '/recipe-text.php' ?>
+<?php if ($recipe['reviewed']): ?>
+        <h2>Details</h2>
+        <p><?= $recipe['type']->label() ?><?= $recipe['quick'] ? ' · Quick to make' : '' ?></p>
+        <ul class="ingredients">
+<?php foreach ($recipe['ingredients'] as $ingredient): ?>
+            <li><?= $e($ingredient['name']) ?><?php if ($ingredient['amount'] !== null): ?> <span class="amount"><?= $e($ingredient['amount']) ?></span><?php endif ?></li>
+<?php endforeach ?>
+        </ul>
+        <form method="get" action="/recipes/<?= $recipe['id'] ?>/review"><button class="quiet">Correct these details</button></form>
 <?php endif ?>
 <?php require __DIR__ . '/ratings.php' ?>
         <p><a href="/recipes">All recipes</a></p>
