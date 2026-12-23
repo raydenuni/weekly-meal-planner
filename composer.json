@@ -4,7 +4,9 @@
     "type": "project",
     "require": {
         "php": ">=8.3",
+        "ext-curl": "*",
         "ext-mbstring": "*",
+        "ext-openssl": "*",
         "ext-pdo_mysql": "*"
     },
     "require-dev": {

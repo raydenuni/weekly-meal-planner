@@ -5,19 +5,24 @@ declare(strict_types=1);
 
 // Asks for the database details, checks that they work, and saves them outside this folder.
 
-use MealPlanner\{Config, Database, DatabaseUnavailable, Prompt};
+use MealPlanner\{Config, Database, DatabaseUnavailable, NotConfigured, Prompt};
 
 require __DIR__ . '/../src/autoload.php';
 
 try {
     [$host, $port] = explode(':', Prompt::ask('Database hostname (like mysql.example.com)'), 2) + [1 => '3306'];
-    $config = new Config([
+    $database = [
         'host' => $host,
         'port' => (int) $port,
         'name' => Prompt::ask('Database name'),
         'user' => Prompt::ask('Database username'),
         'password' => Prompt::askHidden("Database password (it won't show as you type)"),
-    ]);
+    ];
+    try {
+        $config = Config::load()->withDatabase($database); // keeps the other settings, such as Google Drive
+    } catch (NotConfigured) {
+        $config = new Config($database);
+    }
     Database::connect($config);
     $config->save();
     echo "Connected. The settings are saved in " . Config::path() . "\n";

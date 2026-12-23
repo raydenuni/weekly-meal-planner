@@ -186,3 +186,12 @@ h2 {
     color: inherit;
     font-size: 1.25rem;
 }
+
+.hint.after {
+    margin: 0.5rem 0 1.25rem;
+}
+
+.recipe-text {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

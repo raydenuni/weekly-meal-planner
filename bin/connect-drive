@@ -1,0 +1,53 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Connects the recipe folder in Google Drive: checks that the key can read it, and saves both in the settings.
+// Give it the service account's key file. Without one, it keeps the saved key and only changes the folder.
+
+use MealPlanner\{Config, DriveProblem, Prompt};
+
+require __DIR__ . '/../src/autoload.php';
+
+$email = null;
+try {
+    $config = Config::load();
+    $keyFile = $argv[1] ?? null;
+    if ($keyFile !== null) {
+        if (!is_file($keyFile)) {
+            throw new RuntimeException("The app can't find a file called $keyFile.");
+        }
+        $account = json_decode(file_get_contents($keyFile), true);
+        $email = $account['client_email'] ?? null;
+        $key = $account['private_key'] ?? null;
+        if (($account['type'] ?? null) !== 'service_account' || !is_string($email) || !is_string($key)) {
+            throw new RuntimeException("That file isn't a service account key from Google.");
+        }
+    } elseif ($config->drive !== null) {
+        ['email' => $email, 'key' => $key] = $config->drive;
+    } else {
+        throw new RuntimeException('Add the name of the key file: bin/connect-drive ~/drive-key.json');
+    }
+
+    $link = Prompt::ask('Link to the recipe folder');
+    if (!preg_match('~(?:/folders/|^)([\w-]{10,})(?:[/?#]|$)~D', $link, $match)) {
+        throw new RuntimeException("That isn't a link to a Drive folder. It should look like https://drive.google.com/drive/folders/...");
+    }
+
+    $config = $config->withDrive(['folder' => $match[1], 'email' => $email, 'key' => $key]);
+    $count = count($config->googleDrive()->documents());
+    $config->save();
+    echo "Connected. The folder has $count Google ", $count === 1 ? 'Doc' : 'Docs', ".\n";
+    if ($keyFile !== null) {
+        echo unlink($keyFile)
+            ? "The key is saved in the app's settings, and $keyFile has been deleted.\n"
+            : "The key is saved in the app's settings. Now delete $keyFile yourself.\n";
+    }
+} catch (DriveProblem $e) {
+    echo "{$e->getMessage()}\nThe folder needs to be shared, as a viewer, with $email\nNothing was saved.\n";
+    exit(1);
+} catch (Throwable $e) {
+    echo "{$e->getMessage()}\nNothing was saved.\n";
+    exit(1);
+}

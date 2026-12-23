@@ -15,7 +15,7 @@ main() {
     fi
     "$php" -r '
         if (PHP_VERSION_ID < 80300) { echo "PHP 8.3 or newer is needed; this is ", PHP_VERSION, "\n"; exit(1); }
-        foreach (["mbstring", "pdo_mysql"] as $name) {
+        foreach (["curl", "mbstring", "openssl", "pdo_mysql"] as $name) {
             if (!extension_loaded($name)) { echo "The PHP extension $name is missing.\n"; exit(1); }
         }
         echo "PHP ", PHP_VERSION, " is suitable.\n";'

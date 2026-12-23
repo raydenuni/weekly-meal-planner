@@ -10,4 +10,10 @@ return [
         'user' => 'your_database_user',
         'password' => 'your_database_password',
     ],
+    // Added by bin/connect-drive. Without it, the app works but can't load recipes.
+    'drive' => [
+        'folder' => 'the_id_at_the_end_of_the_folder_link',
+        'email' => 'meal-planner@your-project.iam.gserviceaccount.com',
+        'key' => 'the private key from the service account key file',
+    ],
 ];

@@ -16,7 +16,9 @@ abstract class AppTestCase extends TestCase
     /** @var list<resource> */
     private array $servers = [];
     protected string $workDir;
-    private string $config;
+    protected string $config;
+    /** @var array<string, mixed> settings besides the database */
+    private array $settings = [];
 
     protected function setUp(): void
     {
@@ -51,7 +53,7 @@ abstract class AppTestCase extends TestCase
     protected function writeConfig(array $database = []): string
     {
         $path = $this->workDir . '/config-' . bin2hex(random_bytes(4)) . '.php';
-        self::saveConfig($path, ['database' => $database + self::databaseSettings()]);
+        self::saveConfig($path, ['database' => $database + self::databaseSettings()] + $this->settings);
         return $path;
     }
 
@@ -80,7 +82,14 @@ abstract class AppTestCase extends TestCase
     /** Changes the time, in UTC, that the running app sees. */
     protected function setClock(string $now): void
     {
-        self::saveConfig($this->config, ['database' => self::databaseSettings(), 'clock' => $now]);
+        $this->changeSettings(['clock' => $now]);
+    }
+
+    /** @param array<string, mixed> $settings added to, or replacing, the ones the running app uses */
+    protected function changeSettings(array $settings): void
+    {
+        $this->settings = $settings + $this->settings;
+        self::saveConfig($this->config, ['database' => self::databaseSettings()] + $this->settings);
     }
 
     /** @param array<string, mixed> $config */
@@ -98,17 +107,41 @@ abstract class AppTestCase extends TestCase
     /** Starts the app and returns its address. */
     protected function startApp(string $configPath): string
     {
+        return $this->startServer(
+            ['-t', self::ROOT . '/public', self::ROOT . '/public/index.php'],
+            ['MEAL_PLANNER_CONFIG' => $configPath],
+            'server.log',
+        );
+    }
+
+    /** Starts a server that stands in for Google and returns its address. */
+    protected function startGoogle(): string
+    {
+        return $this->startServer(
+            [__DIR__ . '/fixtures/fake-google.php'],
+            ['FAKE_GOOGLE_DIR' => $this->workDir],
+            'google.log',
+        );
+    }
+
+    /**
+     * @param list<string> $arguments for PHP's built-in server
+     * @param array<string, string> $environment
+     */
+    private function startServer(array $arguments, array $environment, string $logName): string
+    {
         $socket = stream_socket_server('tcp://127.0.0.1:0');
         $address = stream_socket_get_name($socket, false);
         fclose($socket);
 
-        $log = ['file', $this->workDir . '/server.log', 'a'];
+        $log = ['file', "$this->workDir/$logName", 'a'];
         $server = proc_open(
-            [PHP_BINARY, '-S', $address, '-t', self::ROOT . '/public', self::ROOT . '/public/index.php'],
+            // Without the cache, a changed settings file is noticed at once.
+            [PHP_BINARY, '-d', 'opcache.enable=0', '-S', $address, ...$arguments],
             [['file', '/dev/null', 'r'], $log, $log],
             $pipes,
             null,
-            ['MEAL_PLANNER_CONFIG' => $configPath] + getenv(),
+            $environment + getenv(),
         );
         $this->servers[] = $server;
 
@@ -119,7 +152,7 @@ abstract class AppTestCase extends TestCase
             }
             usleep(50_000);
         }
-        self::fail("The app didn't start: " . file_get_contents($this->workDir . '/server.log'));
+        self::fail("The server didn't start: " . file_get_contents("$this->workDir/$logName"));
     }
 
     /**

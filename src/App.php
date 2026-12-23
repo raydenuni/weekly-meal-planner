@@ -24,13 +24,13 @@ final class App
             }
             $config = Config::load();
             $database = Database::connect($config);
-            return $this->route($request, new SignIn($database, $config->now()), $database);
+            return $this->route($request, new SignIn($database, $config->now()), $database, $config);
         } catch (\Throwable $e) {
             return $this->error($e);
         }
     }
 
-    private function route(Request $request, SignIn $signIn, PDO $database): Response
+    private function route(Request $request, SignIn $signIn, PDO $database, Config $config): Response
     {
         $action = "$request->method $request->path";
         $token = $request->cookie(self::COOKIE);
@@ -47,19 +47,20 @@ final class App
             return Response::redirect('/sign-in')->withHeader(self::cookie('', 0));
         }
 
-        $response = $this->signedInPage($request, $database);
+        $response = $this->signedInPage($request, $database, $config);
         return $signIn->renew($token)
             ? $response->withHeader(self::cookie($token, SignIn::SESSION_DAYS))
             : $response;
     }
 
-    private function signedInPage(Request $request, PDO $database): Response
+    private function signedInPage(Request $request, PDO $database, Config $config): Response
     {
         $routes = [
             'GET /' => fn () => Response::page('home', ['title' => 'Weekly meal planner']),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
             ...(new ProfilePages(new Profiles($database)))->routes(),
+            ...(new RecipePages(new Recipes($database, $config->now()), $config))->routes(),
         ];
         try {
             foreach ($routes as $route => $handler) {
