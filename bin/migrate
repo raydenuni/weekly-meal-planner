@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+// Applies any database changes that haven't been applied yet. Safe to run again.
+
+use MealPlanner\{Config, Database, Migrator};
+
+require __DIR__ . '/../src/autoload.php';
+
+try {
+    $folder = $argv[1] ?? __DIR__ . '/../database/migrations';
+    foreach ((new Migrator(Database::connect(Config::load()), $folder))->run() as $name) {
+        echo "Applied $name\n";
+    }
+    echo "The database is up to date.\n";
+} catch (Throwable $e) {
+    echo "The database update stopped. {$e->getMessage()}\n";
+    exit(1);
+}

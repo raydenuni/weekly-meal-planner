@@ -1,0 +1,41 @@
+:root {
+    --background: #fbfaf6;
+    --text: #22281f;
+    --good: #2f6b3a;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #171b16;
+        --text: #e9ece5;
+        --good: #8fcb99;
+    }
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+
+main {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem;
+}
+
+h1 {
+    margin: 0 0 1rem;
+    font-size: 1.625rem;
+    line-height: 1.2;
+}
+
+.status {
+    color: var(--good);
+    font-weight: 600;
+}
+
+.status::before {
+    content: "✓ ";
+}

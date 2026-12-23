@@ -1,1 +1,23 @@
-# weekly-meal-planner
+# Weekly meal planner
+
+Plans a week of vegetarian meals for one household and turns the agreed week into a shopping list.
+
+- Putting it online, and publishing updates: [docs/dreamhost-setup.md](docs/dreamhost-setup.md)
+- What it will do: [the spec](.scratch/first-version/spec.md) and its [tickets](.scratch/first-version/issues/)
+- Words used in the project: [GLOSSARY.md](GLOSSARY.md)
+
+## Development
+
+Needs PHP 8.3 with `pdo_mysql`, Composer, and MySQL 8 (`mysqld` and `mysql`). The scripts start their own private MySQL server.
+
+| Command | What it does |
+| --- | --- |
+| `bin/test` | Runs all tests against a temporary database |
+| `bin/serve` | Runs the app at http://localhost:8000, keeping its data in `var/` |
+| `bin/migrate` | Applies new database changes; safe to run again |
+| `bin/configure` | Asks for database details and saves them outside this folder |
+| `bin/publish` | On the server: gets the latest version and updates the database |
+
+Database changes are numbered files in `database/migrations/`, such as `001-create-profiles.sql`. Each holds **one** SQL statement, because MySQL can't undo a table change that fails partway. Never edit a file once it has been published; add another.
+
+The app has no runtime packages, so Composer isn't needed on the server. Only `public/` is served to the web.

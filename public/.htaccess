@@ -1,0 +1,9 @@
+# Send everything that isn't a real file to the app.
+# .well-known is left alone because HTTPS certificates are renewed through it.
+Options -Indexes
+RewriteEngine On
+RewriteRule ^\.well-known/ - [L]
+# Hidden files are never shown.
+RewriteRule (^|/)\. - [F]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^ index.php [L]

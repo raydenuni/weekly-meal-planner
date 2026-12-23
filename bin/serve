@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Runs the app at http://localhost:8000 with its own MySQL server. Data is kept in var/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+if [ -z "${TEST_DB_PORT:-}" ]; then
+    mkdir -p var
+    MYSQL_KEEP_DIR="$PWD/var/mysql" exec bin/with-mysql "$0"
+fi
+
+export MEAL_PLANNER_CONFIG="$PWD/var/meal-planner-config.php"
+printf '%s\n' "$TEST_DB_HOST:$TEST_DB_PORT" "$TEST_DB_NAME" "$TEST_DB_USER" "$TEST_DB_PASSWORD" \
+    | php bin/configure >/dev/null
+php bin/migrate
+echo "Open http://localhost:8000 (Ctrl+C to stop)"
+php -S localhost:8000 -t public public/index.php

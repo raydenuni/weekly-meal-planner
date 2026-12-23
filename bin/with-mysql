@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Runs a command with a private MySQL server that stops when the command ends.
+# The command gets its connection details in TEST_DB_* variables.
+# Data is thrown away unless MYSQL_KEEP_DIR names a folder to keep it in.
+set -euo pipefail
+
+work=$(mktemp -d)
+data=${MYSQL_KEEP_DIR:-$work/data}
+server=
+cleanup() {
+    if [ -n "$server" ]; then
+        kill "$server" 2>/dev/null || true
+        wait "$server" 2>/dev/null || true
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+
+mysqld=$(command -v mysqld || true)
+if [ -z "$mysqld" ]; then
+    echo "MySQL 8 server (mysqld) isn't installed." >&2
+    exit 1
+fi
+
+if [ ! -d "$data/mysql" ]; then
+    mkdir -p "$data"
+    "$mysqld" --no-defaults --initialize-insecure --user="$(id -un)" --datadir="$data" 2>"$work/init.log" \
+        || { cat "$work/init.log" >&2; exit 1; }
+fi
+
+port=$(php -r '$s = stream_socket_server("tcp://127.0.0.1:0"); echo explode(":", stream_socket_get_name($s, false))[1];')
+"$mysqld" --no-defaults --user="$(id -un)" --datadir="$data" --socket="$work/s" --pid-file="$work/pid" \
+    --bind-address=127.0.0.1 --port="$port" --mysqlx=OFF --skip-log-bin 2>"$work/server.log" &
+server=$!
+
+for _ in $(seq 150); do
+    if mysql --no-defaults -uroot -S "$work/s" -e 'SELECT 1' >/dev/null 2>&1; then ready=1; break; fi
+    kill -0 "$server" 2>/dev/null || break
+    sleep 0.2
+done
+[ -n "${ready:-}" ] || { cat "$work/server.log" >&2; exit 1; }
+
+mysql --no-defaults -uroot -S "$work/s" <<'SQL'
+CREATE DATABASE IF NOT EXISTS meal_planner CHARACTER SET utf8mb4;
+CREATE USER IF NOT EXISTS 'db_local_user'@'%' IDENTIFIED BY 'local-only';
+GRANT ALL ON meal_planner.* TO 'db_local_user'@'%';
+SQL
+
+export TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=$port TEST_DB_NAME=meal_planner TEST_DB_USER=db_local_user TEST_DB_PASSWORD=local-only
+"$@"

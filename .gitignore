@@ -1,0 +1,9 @@
+/vendor/
+/var/
+/.phpunit.cache/
+# Secrets belong outside this folder. These are ignored in case one is put here by mistake.
+meal-planner-config*.php
+.env*
+*.pem
+*.key
+*service-account*.json

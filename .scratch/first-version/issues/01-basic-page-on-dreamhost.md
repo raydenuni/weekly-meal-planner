@@ -1,6 +1,6 @@
 # 01: Basic page on DreamHost
 
-Status: ready-for-agent
+Status: ready-for-human
 Blocked by: None (can start immediately)
 
 Spec: `.scratch/first-version/spec.md`. User stories: none directly; foundation for all of them.
@@ -19,11 +19,15 @@ Never ask for passwords or keys in chat, and never commit them.
 
 ## Acceptance criteria
 
-- [ ] The page renders well at phone width and reports whether the database is reachable, without revealing connection details
-- [ ] A database failure shows a plain error page, not a stack trace or credentials
-- [ ] An HTTP-level test covers the page against a real test database, and one documented command runs all tests
-- [ ] Schema changes are applied by one repeatable command that is safe to run twice
-- [ ] Only the public entry point and assets are inside the web root; secrets are ignored by git and an example configuration has placeholders only
+- [x] The page renders well at phone width and reports whether the database is reachable, without revealing connection details
+- [x] A database failure shows a plain error page, not a stack trace or credentials
+- [x] An HTTP-level test covers the page against a real test database, and one documented command runs all tests
+- [x] Schema changes are applied by one repeatable command that is safe to run twice
+- [x] Only the public entry point and assets are inside the web root; secrets are ignored by git and an example configuration has placeholders only
 - [ ] The PHP version and extensions used are confirmed to be available on the owner's DreamHost plan
-- [ ] Written steps, for someone who isn't a developer, cover the DreamHost setup, adding secrets safely, publishing an update and checking it worked
+- [x] Written steps, for someone who isn't a developer, cover the DreamHost setup, adding secrets safely, publishing an update and checking it worked
 - [ ] The page is live over HTTPS at the owner's address, and plain HTTP redirects to it
+
+## Comments
+
+2026-12-23: Built and tested in development, including under Apache with the layout used on DreamHost. What remains is for the owner: follow `docs/dreamhost-setup.md`. The first `bin/publish` confirms the PHP version and extension on the server; the last step of the guide confirms HTTPS and the redirect. Tick the two open boxes then.

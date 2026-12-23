@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs all tests against a temporary MySQL server. Extra arguments go to PHPUnit.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[ -d vendor ] || composer install --quiet
+bin/with-mysql vendor/bin/phpunit "$@"
