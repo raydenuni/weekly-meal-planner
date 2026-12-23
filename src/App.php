@@ -60,6 +60,7 @@ final class App
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
             ...(new ProfilePages(new Profiles($database)))->routes(),
+            ...(new QuickMealPages(new QuickMeals($database)))->routes(),
         ];
         try {
             foreach ($routes as $route => $handler) {

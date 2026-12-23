@@ -39,6 +39,19 @@ final readonly class Request
         return is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '';
     }
 
+    /** The text values sent under one name by several inputs, such as rows of a form, in the order they were sent. @return list<string> */
+    public function fields(string $name): array
+    {
+        $values = $this->form[$name] ?? [];
+        if (!is_array($values)) {
+            return [];
+        }
+        return array_values(array_map(
+            static fn ($value) => is_string($value) && mb_check_encoding($value, 'UTF-8') ? $value : '',
+            $values,
+        ));
+    }
+
     public function cookie(string $name): string
     {
         $value = $this->cookies[$name] ?? '';

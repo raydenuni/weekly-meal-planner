@@ -157,7 +157,8 @@ h2 {
     font-weight: 600;
 }
 
-.cards .allergies {
+.cards .allergies,
+.cards .summary {
     display: block;
     margin-top: -0.5rem;
     padding-bottom: 0.75rem;
@@ -185,4 +186,27 @@ h2 {
     background: transparent;
     color: inherit;
     font-size: 1.25rem;
+}
+
+.ingredient-row {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+}
+
+.ingredient-row input {
+    min-width: 0;
+}
+
+.ingredient-heading {
+    margin-bottom: 0.25rem;
+    font-weight: 600;
+}
+
+.form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
 }
