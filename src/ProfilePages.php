@@ -18,6 +18,7 @@ final readonly class ProfilePages
             'POST /profiles' => $this->add(...),
             'GET /profiles/{id}' => fn (Request $request, int $id) => $this->show($id),
             'POST /profiles/{id}' => $this->rename(...),
+            'POST /profiles/{id}/leftover-lunches' => $this->setLeftovers(...),
             'GET /profiles/{id}/remove' => fn (Request $request, int $id) => Response::page('profile-remove', [
                 'title' => "Remove {$this->profiles->get($id)['name']}?",
                 'id' => $id,
@@ -72,6 +73,12 @@ final readonly class ProfilePages
         } catch (InvalidInput $e) {
             return $this->show($id, ['name' => $e->getMessage()], ['name' => $name]);
         }
+    }
+
+    private function setLeftovers(Request $request, int $id): Response
+    {
+        $this->profiles->setEatsLeftovers($id, $request->field('eats') === '1');
+        return Response::redirect("/profiles/$id#lunch");
     }
 
     private function remove(Request $request, int $id): Response

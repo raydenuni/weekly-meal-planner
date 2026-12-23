@@ -3,5 +3,6 @@
         <form method="post" action="<?= $week->path() ?>/approve">
             <input type="hidden" name="seen" value="<?= $seen ?>">
             <input type="hidden" name="lunches_seen" value="<?= $lunchesSeen ?>">
+            <input type="hidden" name="adults_seen" value="<?= $adultsSeen ?>">
             <button>Approve <?= $week->label() ?></button>
         </form>

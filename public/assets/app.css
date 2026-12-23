@@ -683,3 +683,33 @@ input[type="checkbox"] {
 .record-form {
     margin-bottom: 0.75rem;
 }
+
+/* Leftover lunches. */
+.leftover-lunch {
+    margin-top: 0.5rem;
+    overflow-wrap: anywhere;
+}
+
+.leftover-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 1rem;
+}
+
+.leftover-lunch h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.leftover-heading a {
+    padding: 0.625rem 0;
+}
+
+.leftover-lunch p {
+    margin: 0 0 0.25rem;
+}
+
+#lunch .hint {
+    margin-top: 0.5rem;
+}

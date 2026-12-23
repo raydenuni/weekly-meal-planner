@@ -197,7 +197,7 @@ final readonly class LunchPages
      * The week that starts on $monday, or null if it's over and so can't be changed. $day must be one of its
      * weekdays.
      */
-    private function changeable(string $monday, ?string $day = null): ?Week
+    public function changeable(string $monday, ?string $day = null): ?Week
     {
         $zone = $this->household->timeZone();
         $week = Week::withDate($monday);
@@ -215,7 +215,7 @@ final readonly class LunchPages
         return $week;
     }
 
-    private static function tooLate(): Response
+    public static function tooLate(): Response
     {
         return Response::page('message', [
             'title' => 'That week is over',

@@ -32,6 +32,9 @@
         <p>Part of each lunch can't be suggested: <?= implode(', and ', $lunches['missing']) ?>. You can add to the <a href="/lunch-items">lunch items</a><?= $lunches['fillsLater'] ? ', then open this page again' : '' ?>.</p>
 <?php endif ?>
 <?php endif ?>
+<?php if ($adultLunches !== null && $adultLunches['unsafe']): ?>
+        <p class="problem">Allergy warning for leftover lunch on <?= $e(implode(', ', $adultLunches['unsafe'])) ?>. See below.</p>
+<?php endif ?>
 <?php if (!$days): ?>
         <p>There's no plan for this week. Plans are made for the week ahead.</p>
 <?php elseif ($unfilled): ?>
@@ -100,6 +103,9 @@
 <?php endif ?>
 <?php if (isset($lunches['days'][$key])): ?>
 <?php require __DIR__ . '/week-lunch.php' ?>
+<?php endif ?>
+<?php if (isset($adultLunches['days'][$key])): ?>
+<?php require __DIR__ . '/week-adult-lunch.php' ?>
 <?php endif ?>
             </li>
 <?php endforeach ?>

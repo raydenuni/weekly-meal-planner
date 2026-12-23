@@ -14,6 +14,7 @@ final readonly class HistoryPages
         private Meals $meals,
         private Config $config,
         private LunchPages $lunches,
+        private AdultLunchPages $adultLunches,
     ) {
     }
 
@@ -42,6 +43,7 @@ final readonly class HistoryPages
             'week' => $week,
             'seen' => $seen,
             'lunchesSeen' => $this->lunches->weekState($week),
+            'adultsSeen' => $this->adultLunches->weekState($week),
         ]);
     }
 
@@ -59,7 +61,8 @@ final readonly class HistoryPages
         $note = $this->plans->approve(
             $week,
             $request->field('seen'),
-            fn () => $request->field('lunches_seen') === $this->lunches->weekState($week),
+            fn () => $request->field('lunches_seen') === $this->lunches->weekState($week)
+                && $request->field('adults_seen') === $this->adultLunches->weekState($week),
             $this->config->now(),
         );
         return Response::redirect($week->path() . ($note === null ? '' : "?note=$note->value") . '#plan');

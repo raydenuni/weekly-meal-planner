@@ -13,10 +13,10 @@ final readonly class Profiles
     {
     }
 
-    /** @return list<array{id: int, name: string, foods: array<string, array<int, string>>}> in name order */
+    /** @return list<array{id: int, name: string, eats_leftovers: int, foods: array<string, array<int, string>>}> in name order */
     public function all(): array
     {
-        return $this->load($this->database->query('SELECT id, name FROM profiles ORDER BY name')->fetchAll());
+        return $this->load($this->database->query('SELECT id, name, eats_leftovers FROM profiles ORDER BY name')->fetchAll());
     }
 
     /**
@@ -25,7 +25,7 @@ final readonly class Profiles
      */
     public function get(int $id): array
     {
-        $rows = $this->run('SELECT id, name FROM profiles WHERE id = ?', $id)->fetchAll();
+        $rows = $this->run('SELECT id, name, eats_leftovers FROM profiles WHERE id = ?', $id)->fetchAll();
         return $this->load($rows)[0] ?? throw new NotFound("No profile $id.");
     }
 
@@ -39,6 +39,13 @@ final readonly class Profiles
     {
         $this->get($id);
         $this->saveName('UPDATE profiles SET name = ? WHERE id = ?', $name, $id);
+    }
+
+    /** Whether their weekday lunch is the night before's dinner. */
+    public function setEatsLeftovers(int $id, bool $eats): void
+    {
+        $this->get($id);
+        $this->run('UPDATE profiles SET eats_leftovers = ? WHERE id = ?', (int) $eats, $id);
     }
 
     public function remove(int $id): void

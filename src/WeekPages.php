@@ -18,6 +18,7 @@ final readonly class WeekPages
         private Config $config,
         private MealHistory $history,
         private LunchPages $lunches,
+        private AdultLunchPages $adultLunches,
     ) {
     }
 
@@ -50,7 +51,7 @@ final readonly class WeekPages
                 $request->field('seen'), $this->config->random(), $this->history->lastEaten($this->today()),
             )),
             'POST /weeks/{date}/days/{date}/move' => fn (Request $request, string $monday, string $day) => $this->inTimeZone(fn (Week $current) => $this->move($request, $monday, $day, $current)),
-            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config, $this->lunches))->routes(),
+            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config, $this->lunches, $this->adultLunches))->routes(),
             'GET /time-zone' => fn () => $this->timeZoneForm($this->household->timeZone()?->getName()),
             'POST /time-zone' => $this->setTimeZone(...),
         ];
@@ -255,6 +256,7 @@ final readonly class WeekPages
             'current' => $current,
             'days' => $days,
             'lunches' => $days === [] ? null : $this->lunches->onWeekPage($week, $current, $lunchNote, $lunchDay),
+            'adultLunches' => $days === [] ? null : $this->adultLunches->onWeekPage($week, $current),
             'approved' => $approved,
             'records' => $this->history->recorded($week),
             // The nights that can be recorded: up to today, this week or in a past week that was approved.

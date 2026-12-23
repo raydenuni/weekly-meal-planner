@@ -13,6 +13,7 @@
             <form method="post" action="<?= $week->path() ?>/approve">
                 <input type="hidden" name="seen" value="<?= $weekState ?>">
                 <input type="hidden" name="lunches_seen" value="<?= $lunches['weekState'] ?>">
+                <input type="hidden" name="adults_seen" value="<?= $adultLunches['weekState'] ?>">
                 <button><?= $isNext ? "Approve next week's plan" : "Approve this week's plan" ?></button>
             </form>
 <?php else: ?>

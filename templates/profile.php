@@ -30,6 +30,14 @@ foreach ($sections as $kind => [$heading, $hint]):
             </form>
         </section>
 <?php endforeach ?>
+        <section id="lunch">
+            <h2>Weekday lunch</h2>
+            <form method="post" action="/profiles/<?= $profile['id'] ?>/leftover-lunches">
+                <label class="tick"><input type="checkbox" name="eats" value="1"<?= $profile['eats_leftovers'] ? ' checked' : '' ?>> Eats leftovers for lunch</label>
+                <p class="hint">For adults. The week plan shows the night before's dinner as their lunch, Monday to Friday.</p>
+                <button aria-label="Save <?= $e($profile['name']) ?>'s weekday lunch">Save</button>
+            </form>
+        </section>
         <h2>Name</h2>
         <form method="post" action="/profiles/<?= $profile['id'] ?>">
 <?php $problem = $problems['name'] ?? null; require __DIR__ . '/problem.php' ?>
