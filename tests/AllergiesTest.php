@@ -23,7 +23,7 @@ final class AllergiesTest extends AppTestCase
                 ['Coconut milk', 'Butternut squash', 'Nutmeg', 'Doughnuts', 'Water chestnuts', 'Chestnut mushrooms', 'Nut-free granola'],
             ],
             'cashew nuts' => ['cashew nuts', ['Cashews', 'Mixed nuts', 'nut roast', 'Pistachios', 'pesto', 'cashew cream'], ['Pine nuts', 'Almonds', 'Coconut', 'Brazil nuts', 'Peanuts']],
-            'peanut' => ['peanut', ['Peanuts', 'salted pea-nuts', 'mixed nuts', 'satay sauce', 'groundnut oil'], ['Garden peas', 'Beans', 'Almonds', 'Pears']],
+            'peanut' => ['peanut', ['Peanuts', 'salted pea-nuts', 'mixed nuts', 'satay sauce', 'groundnut oil', '2 tbsp PB'], ['Garden peas', 'Beans', 'Almonds', 'Pears']],
             'dairy' => [
                 'Dairy',
                 ['Parmesan', 'crème fraîche', 'Cheddar cheese', 'Cheeseburgers', 'buttermilk', 'Greek yoghurt', 'ghee', 'paneer cubes', 'lactose-free milk', 'butter or vegan butter', 'Milk chocolate', 'coconut cream cheese', 'non-dairy creamer', 'cheese, 1 bag'],
@@ -49,6 +49,7 @@ final class AllergiesTest extends AppTestCase
             'shellfish' => ['shellfish', ['Prawns', 'crabmeat', 'oyster sauce', 'Mussels', 'seafood mix', 'kimchi'], ['Oyster mushrooms', 'Crab apples', 'Salmon', 'Vegan prawns']],
             'prawns' => ['prawns', ['Shrimp paste', 'Shellfish', 'crab'], ['Rice', 'Tuna']],
             'fish' => ['fish', ['Salmon', 'swordfish', 'Anchovies', 'Worcestershire sauce', 'seafood'], ['Prawns', 'Vegan fish sauce', 'Rice']],
+            'nightshades' => ['nightshades', ['Tomatoes', 'New potatoes', 'Aubergine', 'red pepper', 'Peppers', 'smoked paprika'], ['Sweet potato', 'Black pepper', 'Courgette', 'Rice']],
             'celery' => ['celery', ['Celeriac', 'vegetable stock cube', 'celery salt', 'Celery seeds'], ['Cucumber', 'Lettuce']],
             // Anything a person types, with no list to help.
             'plurals' => ['Strawberries', ['strawberry jam', 'STRAWBERRY'], ['Raspberries', 'Blueberries']],

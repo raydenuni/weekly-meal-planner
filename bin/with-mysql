@@ -30,8 +30,11 @@ if [ ! -d "$data/mysql" ]; then
 fi
 
 port=$(php -r '$s = stream_socket_server("tcp://127.0.0.1:0"); echo explode(":", stream_socket_get_name($s, false))[1];')
+# Data that is thrown away needn't survive a power cut, which makes tests much faster.
+fast=()
+[ -n "${MYSQL_KEEP_DIR:-}" ] || fast=(--innodb-flush-method=nosync --innodb-flush-log-at-trx-commit=0 --innodb-doublewrite=OFF)
 "$mysqld" --no-defaults --user="$(id -un)" --datadir="$data" --socket="$work/s" --pid-file="$work/pid" \
-    --bind-address=127.0.0.1 --port="$port" --mysqlx=OFF --skip-log-bin 2>"$work/server.log" &
+    --bind-address=127.0.0.1 --port="$port" --mysqlx=OFF --skip-log-bin "${fast[@]}" 2>"$work/server.log" &
 server=$!
 
 for _ in $(seq 150); do

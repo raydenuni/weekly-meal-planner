@@ -208,6 +208,13 @@ final class AllergyWords
             'kinds' => 'garlic|onion|shallot|leek|chives?|scallion',
             'mixed' => 'stock\p{L}*|bouillon|broth|soup|gravy|curry paste|aioli|pesto|hummus|houmous|salsa',
         ],
+        'nightshades' => [
+            'whole' => 'nightshade',
+            // "Peppers" but not "pepper", which is usually the black kind and isn't a nightshade.
+            'also' => 'tomato(?:e?s)?|passata|ketchup|marinara|arrabbiata|salsa|pizza|(?<!sweet )potato|gnocchi|crisps|fries|hash brown|aubergine|eggplant|brinjal|baba gh?anoush'
+                . '|moussaka|ratatouille|peppers|(?:bell|sweet|red|green|yellow|orange|romano) pepper|capsicum|pimento|pimiento|paprika|chill?i|chile|jalapeno|cayenne|habanero'
+                . '|chipotle|serrano|harissa|sriracha|tabasco|hot sauce|curry\p{L}*|gochujang|tomatillo|goji',
+        ],
         'garlic' => ['whole' => 'garlic', 'mixed' => 'aioli|pesto|hummus|houmous|curry paste|harissa|tzatziki|stock\p{L}*|bouillon'],
         'onions' => ['whole' => 'onion|scallion|shallot', 'mixed' => 'stock\p{L}*|bouillon|broth|soup|gravy|curry paste|salsa'],
         // Two nuts that are close relatives: an allergy to one usually covers the other.
@@ -249,6 +256,7 @@ final class AllergyWords
         'coco(?:a )?nuts?|coco nuts?' => 'coconut',
         'butter ?nuts?(?: squash(?:es)?)?' => 'butternut',
         'pea nuts?' => 'peanut',
+        'pb' => 'peanut',
         'sea food' => 'seafood',
         'shell fish' => 'shellfish',
         'monkey nuts?' => 'monkeynut',
