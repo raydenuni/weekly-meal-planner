@@ -42,7 +42,8 @@ Choices the ticket left open:
 With ticket 13, which was built at the same time:
 
 - Lunches are under the same week as dinners, so approval covers them, and an approved plan can still be changed. The app doesn't fill an approved plan by itself.
-- Approval is refused if a dinner or a lunch changed since the page was opened. `WeekPlans::approve()` takes a check for the rest of the plan; add the adults' lunches to it.
+- Approval is refused if a dinner or a lunch has changed since the page was opened. The form sends `lunches_seen` as well as `seen`, and `WeekPlans::approve()` checks both under the lock.
+- Before approving, the page says how many lunches have a part missing, unless the household has no active lunch items.
 
 For ticket 16:
 

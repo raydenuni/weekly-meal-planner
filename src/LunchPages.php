@@ -38,6 +38,12 @@ final readonly class LunchPages
         ];
     }
 
+    /** What a page shows of the week's lunches, sent back when the week is approved. */
+    public function weekState(Week $week): string
+    {
+        return LunchPlans::weekState($week, $this->lunches->saved($week));
+    }
+
     /**
      * What the week page shows of a saved week's lunches, drafting next week's first. Without any items, and with
      * nothing planned, there's nothing to show.
@@ -88,13 +94,9 @@ final readonly class LunchPages
             'fillsLater' => $isNext && !$this->lunches->isApproved($week),
             'note' => isset(LunchPlans::weekdays($week)[$noteDay]) ? null : $message,
             'weekState' => LunchPlans::weekState($week, $saved),
+            // Without items, the household isn't planning lunches, so none of them is missing anything.
+            'incomplete' => $active === [] ? 0 : count(array_filter($days, static fn (array $day) => in_array(null, $day['parts'], true))),
         ];
-    }
-
-    /** What a page shows of the whole week's lunches, to tell whether they have changed since. */
-    public function weekState(Week $week): string
-    {
-        return LunchPlans::weekState($week, $this->lunches->saved($week));
     }
 
     /**

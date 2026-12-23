@@ -412,17 +412,53 @@ final class KidsLunchTest extends AppTestCase
         self::assertStringContainsString('>Approved<', $page->html);
     }
 
-    public function testApprovingAPageFromBeforeALunchChangedIsRefused(): void
+    public function testAPageFromBeforeALunchChangedCantApproveTheWeek(): void
     {
-        $this->addItems(5, 5, 5);
+        $this->addItems(7, 7, 7);
         $old = $this->browser->get('/');
-        $this->actOnLunches($old);
+        $this->act($old, self::MONDAY, 'reroll');
 
-        $this->approve($old);
-        self::assertStringContainsString('Draft:', $this->browser->get('/')->body);
+        $page = $this->browser->get(self::path($this->approve($old)));
 
-        $this->approve($this->browser->get('/'));
+        self::assertStringContainsString('changed since you opened it', $page->body);
+        self::assertStringContainsString('Draft: not approved yet', $page->body);
+        $this->approve($page);
         self::assertStringContainsString('>Approved<', $this->browser->get('/')->html);
+    }
+
+    public function testAPastWeekCantBeApprovedFromBeforeItsLunchChanged(): void
+    {
+        $this->addItems(7, 7, 7);
+        $old = $this->browser->get('/');
+        $this->setClock('2026-03-17 12:00');
+        $confirm = $this->browser->get(self::WEEK . '/approve');
+        // Stands for a change made just before the week ended.
+        self::database()->exec('UPDATE week_plan_lunches SET main_id = NULL');
+
+        $page = $this->browser->get(self::path($this->approve($confirm)));
+
+        self::assertStringContainsString('changed since you opened it', $page->body);
+        $this->approve($this->browser->get(self::WEEK . '/approve'));
+        self::assertStringContainsString('>Approved<', $this->browser->get(self::WEEK)->html);
+        self::assertNotSame(self::lunches($old), self::lunches($this->browser->get(self::WEEK)));
+    }
+
+    public function testApprovingSaysThatLunchPartsAreMissing(): void
+    {
+        $this->addItems(2, 2, 0);
+
+        $page = $this->browser->get('/');
+
+        self::assertStringContainsString('5 lunches have a part missing.', $page->body);
+        $this->addItems(0, 0, 1);
+        self::assertStringNotContainsString('part missing', $this->browser->get('/')->body);
+    }
+
+    public function testAHouseholdWithoutLunchItemsIsntToldAboutLunchesWhenApproving(): void
+    {
+        $this->addQuickMeals(7);
+
+        self::assertStringNotContainsString('part missing', $this->browser->get('/')->body);
     }
 
     public function testPastWeeksShowTheirLunchesAndCantBeChanged(): void
@@ -476,6 +512,14 @@ final class KidsLunchTest extends AppTestCase
         return $this->browser->post(self::WEEK . '/lunches/reroll', self::hidden($match[1]));
     }
 
+    /** Sends the approval form of a week page, or of the page that confirms a past week. */
+    private function approve(Page $page): Page
+    {
+        preg_match('~<form method="post" action="' . self::WEEK . '/approve">(.*?)</form>~s', $page->html, $match)
+            || self::fail('No form to approve the week.');
+        return $this->browser->post(self::WEEK . '/approve', self::hidden($match[1]));
+    }
+
     private function choose(Page $page, string $day, string $name): Page
     {
         $seen = self::form($page, $day, 'pin')['seen']
@@ -493,13 +537,6 @@ final class KidsLunchTest extends AppTestCase
         return preg_match('~<form method="post" action="' . $path . '"[^>]*>(.*?)</form>~s', $page->html, $match)
             ? self::hidden($match[1])
             : null;
-    }
-
-    /** Approves next week as a page shows it. */
-    private function approve(Page $page): Page
-    {
-        self::assertSame(1, preg_match('~<form method="post" action="' . self::WEEK . '/approve">.*?</form>~s', $page->html, $form));
-        return $this->browser->post(self::WEEK . '/approve', self::hidden($form[0]));
     }
 
     /** @return array<string, string> */
