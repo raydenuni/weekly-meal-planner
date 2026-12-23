@@ -35,7 +35,7 @@ final class FoodWords
         'milk', 'coconut milk', 'oat milk', 'almond milk', 'soya? milk', 'condensed milk', 'buttermilk', 'butter', 'peanut butter', 'almond butter',
         'nut butter', 'ghee', 'margarine', 'marge', 'cream(?!\s+(?:the|together)\b)', 'sour cream', 'double cream', 'heavy cream', 'coconut cream', 'cr[eè]me fra[iî]che', 'custard',
         'yogh?urt', 'kefir', 'cheese', 'cream cheese', 'cottage cheese', 'goats?\'? cheese', 'blue cheese', 'cheddar', 'mozzarella', 'parmesan', 'feta',
-        'halloumi', 'paneer', 'ricotta', 'mascarpone', 'gruy[eè]re', 'gouda', 'brie', 'whey', 'egg', 'egg yolk', 'egg white', 'yolk', 'mayonnaise', 'mayo',
+        'halloumi', 'paneer', 'ricotta', 'mascarpone', 'gruy[eè]re', 'parmigiano', 'grana padano', 'pecorino', 'gorgonzola', 'manchego', 'emmenth?al', 'roquefort', 'asiago', 'taleggio', 'gouda', 'brie', 'whey', 'egg', 'egg yolk', 'egg white', 'yolk', 'mayonnaise', 'mayo',
         // Nuts and seeds
         'nut', 'peanut', 'almond', 'cashew', 'walnut', 'pecan', 'hazelnut', 'pistachio', 'macadamia', 'brazil nut', 'pine nut', 'chestnut', 'praline',
         'marzipan', 'seed', 'sesame seed', 'sesame oil', 'sesame', 'tahini', 'sunflower seed', 'pumpkin seed', 'poppy seed', 'chia seed', 'chia', 'flaxseed',

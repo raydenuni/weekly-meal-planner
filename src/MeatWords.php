@@ -37,6 +37,9 @@ final class MeatWords
         'seafood', 'sea food', 'shellfish', 'shrimp', 'prawn', 'crab', 'lobster', 'crayfish', 'crawfish', 'langoustine', 'langouste', 'scampi',
         'krill', 'mussel', 'clam', 'oyster', 'scallop', 'cockle', 'whelk', 'winkle', 'squid', 'calamari', 'octopus', 'cuttlefish', 'abalone',
         'conch', 'urchin',
+        // Cheeses that are traditionally, and often by law, made with animal rennet. The household asked for these.
+        'parmesan', 'parmigiano', 'reggiano', 'grana padano', 'pecorino', 'romano cheese', 'gorgonzola', 'manchego', 'gruyere', 'emmental',
+        'emmentaler', 'emmenthal', 'roquefort', 'comte', 'asiago', 'fontina', 'taleggio', 'raclette', 'reblochon', 'vacherin', 'piave',
         // Easy to miss
         'gelatin', 'gelatine', 'jello', 'jelly cube', 'jelly crystals', 'gummy', 'gummies', 'wine gum', 'marshmallow', 'lard', 'suet', 'dripping',
         'tallow', 'schmaltz', 'animal fat', 'stock', 'stockpot', 'stockcube', 'broth', 'bouillon', 'consomme', 'gravy', 'aspic', 'demi glace',

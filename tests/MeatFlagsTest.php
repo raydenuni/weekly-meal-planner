@@ -17,7 +17,7 @@ final class MeatFlagsTest extends AppTestCase
             'salmon fillets', 'tinned tuna', 'cod', 'anchovies', 'anchovy paste', 'sardines', 'swordfish', 'fishcakes', 'sea bass', 'king prawns',
             'shrimp paste', 'crabmeat', 'mussels', 'clam juice', 'oysters', 'squid', 'calamari', 'scallops', 'lobster tails', 'crayfish', 'seafood mix',
             'gelatine', 'powdered gelatin', 'mini marshmallows', 'lard', 'suet', 'beef dripping', 'fish sauce', 'nam pla', 'oyster sauce',
-            'Worcestershire sauce', 'Worcester sauce', 'stock', 'hot stock', 'stock cubes', 'bouillon powder', 'broth', 'bone broth', 'rennet', 'gravy granules',
+            'Worcestershire sauce', 'Worcester sauce', 'stock', 'hot stock', 'stock cubes', 'bouillon powder', 'broth', 'bone broth', 'rennet', 'gravy granules', 'grated Parmesan', 'Parmigiano-Reggiano', 'Pecorino Romano', 'Gruyère', 'manchego',
             'dashi', 'bonito flakes', 'Caesar dressing', 'chicken or vegetable stock', 'vegetable or chicken stock', 'veggie sausages or pork sausages',
             'chicken and vegetable soup', 'vegetable beef soup', 'mushroom and beef burger', 'non-vegan sausages', 'stock (not vegetarian)',
             'soy sauce chicken', 'chicken style pieces', 'beef tomato soup', 'ground beef tomatoes', 'oyster and mushroom sauce', 'kidney and steak',
@@ -29,7 +29,7 @@ final class MeatFlagsTest extends AppTestCase
     public function testNamesThatOnlyLookLikeMeatAreNotFlagged(): void
     {
         $names = [
-            'vegetable stock', 'veg stock', 'Veg stock cubes', 'low-sodium vegetable broth', 'mushroom stock', 'vegan bouillon', 'stock (vegetable)',
+            'vegetarian parmesan', 'vegan parmesan', 'cheddar', 'mozzarella', 'Romano peppers', 'vegetable stock', 'veg stock', 'Veg stock cubes', 'low-sodium vegetable broth', 'mushroom stock', 'vegan bouillon', 'stock (vegetable)',
             'vegetarian sausages', 'vegan bacon', 'veggie mince', 'Quorn chicken pieces', 'plant-based chicken', 'meat-free meatballs',
             'sausages (vegan)', 'vegetable suet', 'vegetable gelatine', 'vegan fish sauce', 'fishless fingers', 'meat substitute',
             'oyster mushrooms', 'king oyster mushroom', 'coconut meat', 'beefsteak tomatoes', 'beef tomato', 'kidney beans', 'red kidney beans',

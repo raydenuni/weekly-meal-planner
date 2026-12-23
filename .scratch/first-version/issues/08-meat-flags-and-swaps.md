@@ -27,7 +27,7 @@ Tested with invented recipes only. How often the word list is wrong on the house
 Choices the ticket left open:
 
 - **Word list:** `MeatWords`. It matches whole words in the ingredient's name and amount, plus compounds such as "chickenstock" and "swordfish". "Or", "and", "with" and punctuation split a name into parts judged separately, so "chicken or vegetable stock" is flagged and "vegetable stock" isn't. "Vegan", "vegetarian" and similar clear what follows in their part; "vegetable" or "mushroom" clear only stock, broth and bouillon.
-- **Cheese isn't flagged**, although parmesan and some others are made with animal rennet. "Rennet" itself is flagged. Add cheeses to the list if the household wants to decide about them.
+- **Some cheeses are flagged** (added later, at the owner's request): those often made with animal rennet, such as parmesan, pecorino, gruyère and manchego. Others, such as cheddar, mozzarella and feta, aren't.
 - **One tick per ingredient:** it applies to what will be bought. It can clear a swap the list wrongly flags, such as "no-chicken stock". It counts only for the flagged text it was made for, ignoring capitals, accents and spacing.
 - **A new name with an old swap:** the review is refused once, asking to check the swap, even if the new name isn't flagged. Saving again keeps it.
 - **No saving halfway:** as in 07, nothing is saved until every flag is decided. The form keeps what was typed.
