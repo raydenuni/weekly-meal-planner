@@ -44,6 +44,10 @@ _Avoid_: Custom meal, placeholder
 One weekday lunch shared by all the kids, assembled from simple items rather than a recipe.
 _Avoid_: Lunchbox, snack
 
+**Lunch item**:
+One of the simple things a kids' lunch is made of: a main item, a fruit or veg, or a snack.
+_Avoid_: Component, lunch food
+
 **Leftovers**:
 The previous night's dinner, eaten again as a lunch or dinner.
 _Avoid_: Extras, second serving

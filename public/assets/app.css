@@ -174,7 +174,53 @@ h1 {
     margin: 0.25rem 0 0;
 }
 
+.lunch {
+    margin-top: 0.75rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed var(--line);
+}
+
+.lunch.unsafe-lunch {
+    padding: 0.5rem 0.75rem;
+    border: 3px solid var(--bad);
+    border-radius: 0.5rem;
+}
+
+.lunch h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.lunch dl {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 0.75rem;
+    margin: 0.25rem 0 0;
+}
+
+.lunch dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+.week .lunch dd.missing {
+    font-weight: 400;
+}
+
+.lunch-pinned {
+    font-weight: 600;
+}
+
+.lunch-pinned::before {
+    content: "📌 " / "";
+}
+
+.after-field {
+    margin-top: 0.75rem;
+}
+
 .no-dinner,
+.missing,
 .gone {
     font-style: italic;
 }

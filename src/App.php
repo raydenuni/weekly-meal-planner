@@ -62,8 +62,14 @@ final class App
         $allergies = new Allergies($profiles);
         $dinners = new Meals($meals, $recipes);
         $history = new MealHistory($database, $dinners);
+        $plans = new WeekPlans($database, $dinners, $allergies, new Suggestions($database, $dinners, $profiles, $history));
+        $household = new Household($database);
+        $lunchItems = new LunchItems($database);
+        $lunches = new LunchPages(new LunchPlans($database, $lunchItems, $allergies), $lunchItems, $plans, $household, $allergies, $config);
         $routes = [
-            ...(new WeekPages(new Household($database), new WeekPlans($database, $dinners, $allergies, new Suggestions($database, $dinners, $profiles, $history)), $dinners, $allergies, $config, $history))->routes(),
+            ...(new WeekPages($household, $plans, $dinners, $allergies, $config, $history, $lunches))->routes(),
+            ...$lunches->routes(),
+            ...(new LunchItemPages($lunchItems))->routes(),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
             ...(new ProfilePages($profiles))->routes(),

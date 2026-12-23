@@ -53,11 +53,11 @@ final class MainIngredients
         'bread' => ['whole' => 'bread', 'kinds' => 'toast|sandwich|panini|baguette', 'named' => true],
         'onions' => ['whole' => 'onion|shallot', 'named' => true],
         'carrots' => ['whole' => 'carrot', 'named' => true],
-        'peas' => ['whole' => 'pea', 'named' => true],
+        'peas' => ['whole' => '(?<!chick )(?<!split )pea', 'named' => true],
         // The same food under two names, for likes and dislikes. No dinner is made mainly of these.
-        'coriander' => ['whole' => 'coriander|cilantro', 'named' => true],
-        'rocket' => ['whole' => 'rocket|arugula', 'named' => true],
-        'chilli' => ['whole' => 'chill?i|chile', 'named' => true],
+        'coriander' => ['whole' => 'coriander|cilantro', 'tasteOnly' => true],
+        'rocket' => ['whole' => 'rocket|arugula', 'tasteOnly' => true],
+        'chilli' => ['whole' => 'chill?i|chile', 'tasteOnly' => true],
     ];
 
     /** Something made from a food rather than the food itself: "olive oil" isn't olives, nor "rice vinegar" rice. */
@@ -78,6 +78,9 @@ final class MainIngredients
         }
         $mains = [];
         foreach (self::FOODS as $food => $words) {
+            if ($words['tasteOnly'] ?? false) {
+                continue;
+            }
             if (preg_grep(self::pattern($words), ($words['named'] ?? false) ? [$name] : $texts)) {
                 $mains[] = $food;
             }

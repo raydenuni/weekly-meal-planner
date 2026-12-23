@@ -17,6 +17,7 @@ final readonly class WeekPages
         private Allergies $allergies,
         private Config $config,
         private MealHistory $history,
+        private LunchPages $lunches,
     ) {
     }
 
@@ -49,7 +50,7 @@ final readonly class WeekPages
                 $request->field('seen'), $this->config->random(), $this->today(),
             )),
             'POST /weeks/{date}/days/{date}/move' => fn (Request $request, string $monday, string $day) => $this->inTimeZone(fn (Week $current) => $this->move($request, $monday, $day, $current)),
-            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config))->routes(),
+            ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config, $this->lunches))->routes(),
             'GET /time-zone' => fn () => $this->timeZoneForm($this->household->timeZone()?->getName()),
             'POST /time-zone' => $this->setTimeZone(...),
         ];
@@ -193,10 +194,24 @@ final readonly class WeekPages
         if ($week->key() !== $date) {
             return Response::redirect($week->path());
         }
-        return $this->show($week, $current, PlanNote::tryFrom($request->query('note')), $request->query('day'));
+        return $this->show(
+            $week,
+            $current,
+            PlanNote::tryFrom($request->query('note')),
+            $request->query('day'),
+            $request->query('lunch_note'),
+            $request->query('lunch_day'),
+        );
     }
 
-    private function show(Week $week, Week $current, ?PlanNote $note = null, string $noteDay = ''): Response
+    private function show(
+        Week $week,
+        Week $current,
+        ?PlanNote $note = null,
+        string $noteDay = '',
+        string $lunchNote = '',
+        string $lunchDay = '',
+    ): Response
     {
         $isNext = $week->is($current->next());
         if ($isNext) {
@@ -240,6 +255,7 @@ final readonly class WeekPages
             'isCurrent' => $week->is($current),
             'current' => $current,
             'days' => $days,
+            'lunches' => $days === [] ? null : $this->lunches->onWeekPage($week, $current, $lunchNote, $lunchDay),
             'approved' => $approved,
             'records' => $this->history->recorded($week),
             // The nights that can be recorded: up to today, this week or in a past week that was approved.

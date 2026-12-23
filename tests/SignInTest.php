@@ -6,6 +6,8 @@ namespace MealPlanner\Tests;
 
 final class SignInTest extends AppTestCase
 {
+    protected const NEEDS_EMPTY_DATABASE = true;
+
     public function testTheHouseholdPasswordSignsIn(): void
     {
         $browser = $this->openApp();

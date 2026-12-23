@@ -12,8 +12,6 @@ use PDO;
  */
 final readonly class QuickMeals
 {
-    private const MAX_INGREDIENTS = 30;
-
     public function __construct(private PDO $database)
     {
     }
@@ -70,7 +68,10 @@ final readonly class QuickMeals
         if (mb_strlen($name) > 100) {
             throw new InvalidInput('Use at most 100 characters for the name.');
         }
-        $ingredients = $this->ingredients($rows);
+        $ingredients = IngredientRows::read($rows);
+        if (!$ingredients) {
+            throw new InvalidInput('Add at least one ingredient.');
+        }
 
         $taken = $this->run('SELECT retired FROM quick_meals WHERE name = ? AND id <> ?', $name, $id ?? 0)->fetch();
         if ($taken !== false) {
@@ -109,41 +110,6 @@ final readonly class QuickMeals
             $this->database->rollBack();
             throw $e;
         }
-    }
-
-    /**
-     * Names are tidied for matching. Amounts are stored exactly as typed; only an amount with nothing in it is dropped.
-     *
-     * @param list<array{name: string, amount: string}> $rows
-     * @return list<array{name: string, amount: ?string}>
-     */
-    private function ingredients(array $rows): array
-    {
-        $ingredients = [];
-        foreach ($rows as $row) {
-            $name = Text::tidy($row['name']);
-            $amount = trim($row['amount']) === '' ? null : $row['amount'];
-            if ($name === '' && $amount === null) {
-                continue;
-            }
-            if ($name === '') {
-                throw new InvalidInput('Enter a name for each ingredient that has an amount.');
-            }
-            if (mb_strlen($name) > 100) {
-                throw new InvalidInput('Use at most 100 characters for each ingredient name.');
-            }
-            if ($amount !== null && mb_strlen($amount) > 100) {
-                throw new InvalidInput('Use at most 100 characters for each amount.');
-            }
-            $ingredients[] = ['name' => $name, 'amount' => $amount];
-        }
-        if (!$ingredients) {
-            throw new InvalidInput('Add at least one ingredient.');
-        }
-        if (count($ingredients) > self::MAX_INGREDIENTS) {
-            throw new InvalidInput('Use at most ' . self::MAX_INGREDIENTS . ' ingredients.');
-        }
-        return $ingredients;
     }
 
     /**

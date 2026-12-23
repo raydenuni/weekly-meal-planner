@@ -30,6 +30,8 @@ Ingredients that may not be vegetarian are flagged during review, using the word
 
 What each allergy covers is listed in `src/AllergyWords.php`: "nuts" includes cashews, and "bread" means wheat. Add a word there when one is missed, with a test in `tests/AllergiesTest.php`.
 
+How likely each meal is to be suggested depends on ratings, preferences, meal history, rerolls and variety. All the numbers are in `src/SuggestionWeights.php`. The foods compared for variety are in `src/MainIngredients.php`: add one there when a week has too much of it.
+
 Plans are drawn at random. Tests can fix the outcome with the `seed` setting, as they stop the clock with `clock`.
 
 The app has no runtime packages, so Composer isn't needed on the server. Only `public/` is served to the web.
