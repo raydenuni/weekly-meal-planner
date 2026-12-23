@@ -45,7 +45,7 @@ For ticket 12:
 
 For ticket 15:
 
-- Give lunches their own table and class, and draft them from `WeekPages::show()` after `WeekPlans::draft()`. Lock the same `week_plans` row first: `WeekPlans::change()` is private, so share it rather than write another.
+- Give lunches their own table and class, and draft them from `WeekPages::show()` after `WeekPlans::draft()`. Lock the same `week_plans` row first: use `WeekLock::during()`.
 - On the week page, put lunches inside each day's `<li>`, without a nested list (the tests read a day up to the first `</li>`). Forms with the `plan-action` class are sent by `week.js`: give each button its own `id`, and extend `summary()`, which reads out the dinner.
 - `dayState()`, `weekState()` and the `PlanNote` wording are about dinners. Lunch forms need their own `seen`.
 

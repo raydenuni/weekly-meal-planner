@@ -251,19 +251,7 @@ final readonly class WeekPlans
      */
     private function change(Week $week, \Closure $change): ?PlanNote
     {
-        $this->database->beginTransaction();
-        try {
-            // It must be the transaction's first statement, so that what is read next is up to date.
-            if ($this->run('SELECT monday FROM week_plans WHERE monday = ? FOR UPDATE', $week->key())->fetch() === false) {
-                throw new NotFound("No plan for {$week->key()}.");
-            }
-            $note = $change($this->saved($week) ?? []);
-            $this->database->commit();
-            return $note;
-        } catch (\Throwable $e) {
-            $this->database->rollBack();
-            throw $e;
-        }
+        return (new WeekLock($this->database))->during($week, fn () => $change($this->saved($week) ?? []));
     }
 
     /** @param array<string, array{meal: ?array{kind: MealKind, id: int}, pinned: bool}> $saved */
@@ -311,6 +299,7 @@ final readonly class WeekPlans
         }
         return $days ?: null;
     }
+
     private function run(string $sql, string|int|null ...$values): \PDOStatement
     {
         $statement = $this->database->prepare($sql);
