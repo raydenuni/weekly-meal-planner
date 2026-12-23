@@ -9,13 +9,13 @@
 <?php endif ?>
 <?php $action = $week->path() . "/days/$day/eaten" ?>
 <?php if ($record !== null): ?>
-        <form method="post" action="<?= $action ?>">
+        <form method="post" action="<?= $action ?>" class="record-form">
             <input type="hidden" name="seen" value="<?= $seen ?>">
             <button class="quiet" name="what" value="planned">Undo for <?= $dayName ?></button>
         </form>
 <?php endif ?>
 <?php if ($meal !== null && !$record?->isSkip()): ?>
-        <form method="post" action="<?= $action ?>">
+        <form method="post" action="<?= $action ?>" class="record-form">
             <input type="hidden" name="seen" value="<?= $seen ?>">
             <button class="quiet" name="what" value="skipped"><?= $dayName ?>'s dinner was skipped</button>
         </form>
@@ -23,7 +23,7 @@
 
         <h2>Ate something else?</h2>
 <?php if ($choices): ?>
-        <form method="post" action="<?= $action ?>">
+        <form method="post" action="<?= $action ?>" class="record-form">
             <input type="hidden" name="seen" value="<?= $seen ?>">
             <input type="hidden" name="what" value="meal">
             <label for="meal">A meal from the list</label>
@@ -38,10 +38,10 @@
             </div>
         </form>
 <?php endif ?>
-        <form method="post" action="<?= $action ?>">
+        <form method="post" action="<?= $action ?>" class="record-form">
             <input type="hidden" name="seen" value="<?= $seen ?>">
             <input type="hidden" name="what" value="note">
-            <label for="note">Or something else, in a few words</label>
+            <label for="note"><?= $choices ? 'Or something else, in a few words' : 'What you ate, in a few words' ?></label>
             <div class="field-row">
                 <input id="note" name="note" maxlength="200" required autocomplete="off">
                 <button aria-label="Save the note for <?= $dayName ?>">Save</button>

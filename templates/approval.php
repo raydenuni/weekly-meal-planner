@@ -4,7 +4,7 @@
         <div class="approval">
             <p><strong><?= $isNext || $isCurrent ? 'Draft: not approved yet.' : 'Draft: never approved, so nothing in it counts as eaten.' ?></strong></p>
 <?php if ($emptyDays): ?>
-            <p><?= $emptyDays === 1 ? '1 day has' : "$emptyDays days have" ?> no dinner. You can still approve: nothing counts as eaten then, and the app won't fill <?= $emptyDays === 1 ? 'it' : 'them' ?> later.</p>
+            <p><?= $emptyDays === 1 ? '1 day has' : "$emptyDays days have" ?> no dinner. You can still approve: nothing counts as eaten on <?= $emptyDays === 1 ? 'that day' : 'those days' ?>, and the app won't fill <?= $emptyDays === 1 ? 'it' : 'them' ?> later.</p>
 <?php endif ?>
 <?php if ($isNext || $isCurrent): ?>
             <form method="post" action="<?= $week->path() ?>/approve">

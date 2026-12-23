@@ -633,3 +633,7 @@ input[type="checkbox"] {
     display: inline-block;
     padding: 0.625rem 0;
 }
+
+.record-form {
+    margin-bottom: 0.75rem;
+}
