@@ -118,11 +118,13 @@ final readonly class WeekPlans
      * aren't filled by the app afterwards.
      *
      * @param string $seen what weekState() gave for the page the approval came from
+     * @param \Closure(): bool $restUnchanged whether the rest of the week is still as that page showed it, asked
+     *     while no one else can change the week
      */
-    public function approve(Week $week, string $seen, \DateTimeImmutable $now): ?PlanNote
+    public function approve(Week $week, string $seen, \Closure $restUnchanged, \DateTimeImmutable $now): ?PlanNote
     {
-        return $this->change($week, function (array $saved) use ($week, $seen, $now) {
-            if ($seen !== self::stateOfWeek($week, $saved)) {
+        return $this->change($week, function (array $saved) use ($week, $seen, $restUnchanged, $now) {
+            if ($seen !== self::stateOfWeek($week, $saved) || !$restUnchanged()) {
                 return PlanNote::Stale;
             }
             $this->run(
