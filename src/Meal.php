@@ -9,7 +9,7 @@ final readonly class Meal
 {
     /**
      * @param list<array{name: string, amount: ?string}> $foods what to check for allergies: the ingredients to buy,
-     *     and a quick meal's own name
+     *     any that a recipe's new text adds, and a quick meal's own name. Not a shopping list
      * @param bool $confirmed whether a person has confirmed the ingredients as they are now
      * @param bool $gone whether it was retired or removed since, so it's only kept for plans that have it
      */

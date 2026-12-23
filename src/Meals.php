@@ -21,7 +21,7 @@ final readonly class Meals
             }
         }
         foreach ($this->recipes->all() as $recipe) {
-            if ($recipe['type'] === RecipeType::Main && $recipe['reviewed'] && !($recipe['removed'] ?? false)) {
+            if ($recipe['type'] === RecipeType::Main && $recipe['reviewed'] && !$recipe['removed']) {
                 $meals[] = $this->fromRecipe($recipe);
             }
         }
@@ -49,13 +49,18 @@ final readonly class Meals
     /** @param array<string, mixed> $recipe as Recipes gives it */
     private function fromRecipe(array $recipe): Meal
     {
+        $foods = $this->recipes->toBuy($recipe['id']);
+        // What new text adds isn't confirmed, but a planned meal must not hide a new allergen until it is.
+        foreach ($recipe['changes']->offers ?? [] as $offer) {
+            $foods[] = ['name' => $offer['name'], 'amount' => $offer['amount']];
+        }
         return new Meal(
             MealKind::Recipe,
             $recipe['id'],
             $recipe['name'],
-            $this->recipes->toBuy($recipe['id']),
+            $foods,
             $recipe['reviewed'],
-            $recipe['removed'] ?? false,
+            $recipe['removed'],
         );
     }
 }

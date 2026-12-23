@@ -64,6 +64,40 @@ final class RecipeDinnersTest extends AppTestCase
         self::assertStringContainsString('needs review again', $this->browser->get('/')->body);
     }
 
+    public function testAnAllergenInARecipesNewTextGivesAWarningBeforeItIsReviewed(): void
+    {
+        $this->addProfile('Robin', 'nuts');
+        $this->google->put('Soup', 'Leek soup', "2 leeks\n1 potato");
+        $this->browser->post('/recipes/refresh');
+        $this->review($this->addressOf('Leek soup'), 'main');
+        self::assertSame(['Leek soup'], $this->planned());
+        self::assertStringNotContainsString('May not be safe', $this->browser->get('/')->body);
+
+        $this->google->put('Soup', 'Leek soup', "2 leeks\n1 potato\n100g cashews");
+        $this->browser->post('/recipes/refresh');
+
+        $page = $this->browser->get('/')->body;
+        self::assertStringContainsString('May not be safe for Robin: allergic to nuts. Check cashews.', $page);
+        self::assertStringContainsString('needs review again', $page);
+    }
+
+    public function testARemovedRecipeIsntSuggestedButStaysInAnEarlierPlan(): void
+    {
+        $this->review($this->load('Pasta bake', 'pasta-bake'), 'main');
+        self::assertSame(['Pasta bake'], $this->planned());
+
+        $this->google->remove('Pasta-bake');
+        $this->google->putRecipe('Other', 'Lentil soup', 'lentil-soup');
+        $this->browser->post('/recipes/refresh');
+
+        $page = $this->browser->get('/');
+        self::assertSame(['Pasta bake'], array_values(array_unique(self::dinners($page))));
+        self::assertStringContainsString('No longer in the recipe folder since it was planned', $page->body);
+
+        $this->setClock('2026-03-11 12:00');
+        self::assertSame([null], $this->planned());
+    }
+
     /**
      * Confirms a recipe with only these ingredients, or with those it was drafted with.
      *
