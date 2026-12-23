@@ -42,7 +42,9 @@ final class RecipeReviewTest extends AppTestCase
             'Noodles with peanut sauce' => 'main', 'Mushroom burgers' => 'main',
             'Apple sauce' => 'side', 'Garlic bread' => 'side', 'Green salad' => 'side', 'Roast potatoes' => 'side',
             'Blueberry pancakes' => 'breakfast', 'Breakfast tacos' => 'breakfast', 'Overnight oats' => 'breakfast',
-            'Oat cookies' => 'snack', 'HUMMUS' => 'snack', 'Banana bread' => 'snack',
+            'HUMMUS' => 'snack', 'Banana bread' => 'snack', 'Oat bars' => 'snack',
+            'Oat cookies' => 'dessert', 'Rum cake' => 'dessert', 'Jam bars with cardamom' => 'dessert', 'Lemon curd tart' => 'dessert',
+            'Baked doughnuts' => 'dessert', 'Tomato tart' => 'main', 'Potato cakes' => 'main',
         ];
         foreach (array_keys($guesses) as $i => $name) {
             $this->google->put("doc-$i", $name, 'Good with pancakes.');
@@ -248,7 +250,7 @@ final class RecipeReviewTest extends AppTestCase
         $bad = ['type' => 'side', 'quick' => '1', 'ingredient_remove' => ['1']] + $this->withRow($good, '', 'typed amount');
         $refused = [
             [$bad, 'Enter a name for each ingredient that has an amount.'],
-            [['type' => 'dessert'] + $good, 'Choose what kind of recipe this is.'],
+            [['type' => 'supper'] + $good, 'Choose what kind of recipe this is.'],
             [array_diff_key($good, ['type' => 1]), 'Choose what kind of recipe this is.'],
             [$this->withRow($good, str_repeat('n', 201), ''), 'Use at most 200 characters for each ingredient name.'],
             [$this->withRow($good, 'Basil', str_repeat('a', 101)), 'Use at most 100 characters for each amount.'],
