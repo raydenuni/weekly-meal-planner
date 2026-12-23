@@ -1,5 +1,6 @@
 <?php if ($approved): ?>
         <p class="status">Approved</p>
+        <p class="list-link"><a href="<?= $week->path() ?>/shopping-list">Shopping list</a></p>
 <?php else: ?>
         <div class="approval">
             <p><strong><?= $isNext || $isCurrent ? 'Draft: not approved yet.' : 'Draft: never approved, so nothing in it counts as eaten.' ?></strong></p>
