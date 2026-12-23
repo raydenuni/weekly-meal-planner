@@ -68,14 +68,16 @@ if ($state['down']) {
 }
 
 if ($path === '/drive/v3/files') {
-    $wanted = "~^'([\w-]+)' in parents and mimeType = 'application/vnd\.google-apps\.document' and trashed = false$~D";
+    $type = "mimeType = '[\w./-]+'";
+    $wanted = "~^'([\w-]+)' in parents and \(($type(?: or $type)*)\) and trashed = false$~D";
     if (!preg_match($wanted, $query['q'] ?? '', $match)) {
         refuse(400, 'invalid');
     }
+    preg_match_all("~'([^']+)'~", $match[2], $types);
     $found = array_values(array_filter(
         $state['files'],
         static fn ($file) => $file['parent'] === $match[1] && !$file['trashed']
-            && $file['mimeType'] === 'application/vnd.google-apps.document',
+            && in_array($file['mimeType'], $types[1], true),
     ));
     $start = (int) ($query['pageToken'] ?? 0);
     if ($start > 0 && $state['laterPagesFail']) {
@@ -89,7 +91,8 @@ if ($path === '/drive/v3/files') {
             'id' => $file['id'],
             'name' => $file['name'],
             'version' => (string) $file['version'],
-        ], $page),
+            'mimeType' => $file['mimeType'],
+        ] + (isset($file['size']) ? ['size' => (string) $file['size']] : []), $page),
     ] + ($next < count($found) ? ['nextPageToken' => (string) $next] : []));
 }
 
@@ -97,8 +100,21 @@ if (!preg_match('~^/drive/v3/files/([\w-]+)(/export)?$~D', $path, $match) || !is
     refuse(404, 'notFound');
 }
 $file = $state['files'][$match[1]];
+if (!isset($match[2]) && ($query['alt'] ?? '') === 'media') {
+    if ($file['problem']) {
+        refuse(...$file['problem']);
+    }
+    if (!isset($file['bytes'])) {
+        refuse(403, 'fileNotDownloadable');
+    }
+    header("Content-Type: {$file['mimeType']}");
+    exit(base64_decode($file['bytes']));
+}
 if (!isset($match[2])) {
     answer(200, ['id' => $file['id'], 'mimeType' => $file['mimeType'], 'trashed' => $file['trashed']]);
+}
+if (isset($file['bytes'])) {
+    refuse(403, 'fileNotExportable');
 }
 if (($query['mimeType'] ?? '') !== 'text/plain') {
     refuse(400, 'badRequest');

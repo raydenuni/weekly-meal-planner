@@ -89,6 +89,7 @@ final readonly class Recipes
         return [
             'id' => (int) $row['id'],
             'drive_id' => $row['drive_id'],
+            'file_type' => $row['file_type'],
             'name' => $row['name'],
             'text' => $row['text'],
             'type' => RecipeType::from($row['type']),
@@ -195,7 +196,7 @@ final readonly class Recipes
             $documents = $drive->documents();
             // Every recipe going at once is more likely a mistake in Drive than a decision.
             if (!$documents && array_filter($known, static fn (array $recipe) => !$recipe['removed'])) {
-                $this->saveProblem('There are no Google Docs in the recipe folder. If they were moved, put them back and refresh again.');
+                $this->saveProblem('There are no recipes in the Google Drive folder. If they were moved, put them back and refresh again.');
                 return;
             }
             $current = 0;
@@ -209,7 +210,7 @@ final readonly class Recipes
                         return;
                     }
                     try {
-                        $this->save($driveId, $document, $drive->text($driveId));
+                        $this->save($driveId, $document, $drive->text($driveId, $document));
                     } catch (DriveProblem $e) {
                         if ($e->isWholeDrive) {
                             throw $e;
@@ -242,20 +243,21 @@ final readonly class Recipes
         );
     }
 
-    /** @param array{name: string, version: int} $document */
+    /** @param array{name: string, version: int, type: FileType, size: int} $document */
     private function save(string $driveId, array $document, string $text): void
     {
         $name = mb_substr(Text::tidy($document['name']), 0, 255);
         $this->run(
             // New text gives an unreviewed recipe a new draft. The text comes last, because MySQL assigns in this order.
-            'INSERT INTO recipes (drive_id, drive_version, name, text) VALUES (?, ?, ?, ?) AS new
-             ON DUPLICATE KEY UPDATE drive_version = new.drive_version, name = new.name, removed = 0,
+            'INSERT INTO recipes (drive_id, drive_version, name, file_type, text) VALUES (?, ?, ?, ?, ?) AS new
+             ON DUPLICATE KEY UPDATE drive_version = new.drive_version, name = new.name, file_type = new.file_type, removed = 0,
              drafted_type = IF(reviewed_at IS NULL AND SHA2(recipes.text, 256) <> SHA2(new.text, 256), NULL, drafted_type),
              revision = revision + (SHA2(recipes.text, 256) <> SHA2(new.text, 256)),
              text = new.text',
             $driveId,
             $document['version'],
             $name === '' ? 'Untitled document' : $name,
+            $document['type']->value,
             $text,
         );
     }

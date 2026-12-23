@@ -38,7 +38,7 @@ try {
     $config = $config->withDrive(['folder' => $match[1], 'email' => $email, 'key' => $key]);
     $count = count($config->googleDrive()->documents());
     $config->save();
-    echo "Connected. The folder has $count Google ", $count === 1 ? 'Doc' : 'Docs', ".\n";
+    echo "Connected. The folder has $count ", $count === 1 ? 'recipe' : 'recipes', ".\n";
     if ($keyFile !== null) {
         echo unlink($keyFile)
             ? "The key is saved in the app's settings, and $keyFile has been deleted.\n"

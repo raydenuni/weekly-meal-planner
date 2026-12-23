@@ -21,7 +21,7 @@ _Avoid_: Score, review, vote
 ### Food
 
 **Recipe**:
-Written instructions for one dish, kept in the household's Google Drive folder. Not every recipe is a full meal.
+Written instructions for one dish, kept in the household's Google Drive folder as a Google Doc, PDF or Word file. Not every recipe is a full meal.
 _Avoid_: Meal, dish
 
 **Meal**:

@@ -296,7 +296,7 @@ final class RecipesTest extends AppTestCase
         $run = $this->runCommand('connect-drive', [$keyFile], $this->config, "$link\n");
 
         self::assertSame(0, $run['exit'], $run['output']);
-        self::assertStringContainsString('1 Google Doc', $run['output']);
+        self::assertStringContainsString('1 recipe', $run['output']);
         self::assertStringNotContainsString('PRIVATE KEY', $run['output']);
         self::assertFileDoesNotExist($keyFile);
         self::assertSame(0600, fileperms($this->config) & 0777);

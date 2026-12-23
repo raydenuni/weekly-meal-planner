@@ -258,6 +258,6 @@ final readonly class RecipePages
     /** @param array<string, mixed> $recipe */
     private static function link(array $recipe): string
     {
-        return 'https://docs.google.com/document/d/' . rawurlencode($recipe['drive_id']) . '/edit';
+        return FileType::from($recipe['file_type'])->link($recipe['drive_id']);
     }
 }

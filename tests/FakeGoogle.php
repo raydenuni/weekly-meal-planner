@@ -67,6 +67,16 @@ final class FakeGoogle
         $this->save();
     }
 
+    /**
+     * Adds a file that isn't a Google Doc.
+     *
+     * @param array<string, mixed> $details
+     */
+    public function putFile(string $id, string $name, string $mimeType, string $bytes, array $details = []): void
+    {
+        $this->put($id, $name, '', $details + ['mimeType' => $mimeType, 'bytes' => base64_encode($bytes), 'size' => strlen($bytes)]);
+    }
+
     /** Adds one of the invented recipes in fixtures/recipes. */
     public function putRecipe(string $id, string $name, string $fixture): void
     {
@@ -86,10 +96,10 @@ final class FakeGoogle
         return array_map(static fn ($line) => json_decode($line, true), $lines);
     }
 
-    /** How many documents have had their text read. */
+    /** How many documents and files have been read. */
     public function textsRead(): int
     {
-        return count(array_filter($this->requests(), static fn ($request) => str_ends_with($request['path'], '/export')));
+        return count(array_filter($this->requests(), static fn ($request) => str_ends_with($request['path'], '/export') || ($request['query']['alt'] ?? '') === 'media'));
     }
 
     private function save(): void

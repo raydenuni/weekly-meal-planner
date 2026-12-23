@@ -133,7 +133,7 @@ Do this once, on a computer. The website must already be working. Google changes
 3. Untick **Notify people**, then click **Share** (or **Send**).
 4. Open the folder and keep its page open. You need the address from your browser in part D.
 
-The app loads each Google Doc that is directly inside this folder. It skips folders within it, shortcuts, PDFs and Word files. The folder must be in someone's My Drive, not in a shared drive.
+The app loads each Google Doc, PDF and Word file (.docx) that is directly inside this folder. It skips folders within it, shortcuts, photos and older Word files (.doc). Put one recipe in each file. A scanned PDF is loaded without its text, so you type in its ingredients when you review it. The folder must be in someone's My Drive, not in a shared drive.
 
 ### C. Get the key file
 
@@ -162,11 +162,11 @@ If Google says that creating keys is disabled, your Google account belongs to an
 
 3. When it asks, paste the address of the recipe folder. It looks like `https://drive.google.com/drive/folders/` followed by letters and numbers.
 
-   It checks that it can see the folder and says how many Google Docs it found. It then saves the key in the same private file as the database details and deletes the copy you uploaded.
+   It checks that it can see the folder and says how many recipes it found. It then saves the key in the same private file as the database details and deletes the copy you uploaded.
 
 4. Delete `drive-key.json` from your computer, and empty the trash or recycle bin.
 
-Open the app, choose **Recipes** and tap **Refresh from Google Drive**. With a lot of recipes, the first load may ask you to refresh again to get the rest.
+Open the app, choose **Recipes** and tap **Refresh from Google Drive**. With a lot of recipes, the first load may ask you to refresh again to get the rest. It carries on where it stopped, so keep going until the message is gone.
 
 ### Changing the folder or the key
 
@@ -202,8 +202,8 @@ cd ~/weekly-meal-planner
 | "The Google Drive API isn't turned on" | Do part A, step 3, and check that the right project is showing. Wait a few minutes, then refresh. |
 | "The app can't see the recipe folder" | Do part B again. |
 | "Google didn't accept the app's key" | Do parts C and D again. |
-| "There are no Google Docs in the recipe folder" | The recipes are kept as they were. Put the documents back directly in the folder, or do part D again if the folder is a new one. |
-| "These documents couldn't be read" | Open each one in Google Docs to check it. A very large document can't be loaded; the limit is 10 MB. |
+| "There are no recipes in the Google Drive folder" | The recipes are kept as they were. Put the files back directly in the folder, or do part D again if the folder is a new one. |
+| "These documents couldn't be read" | Open each one in Google Drive to check it. A very large file can't be loaded; the limit is 10 MB. |
 | "The app can't reach its database" | Wait if the hostname is new (up to 4 hours). Otherwise do step 6 again. |
 | "PHP 8.3 or newer is needed" | Check that PHP 8.3 is still offered by DreamHost; the project may need an update. |
 | "Too many wrong passwords" | Wait 15 minutes, or set a new password as described above. |

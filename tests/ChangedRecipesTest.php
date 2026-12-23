@@ -338,7 +338,7 @@ final class ChangedRecipesTest extends AppTestCase
         $this->setClock('2026-03-04 15:00');
         $page = $this->refresh();
 
-        self::assertStringContainsString("There are no Google Docs in the recipe folder", $page->body);
+        self::assertStringContainsString("There are no recipes in the Google Drive folder", $page->body);
         self::assertStringContainsString('Last complete refresh: 3 hours ago', $page->body);
         self::assertSame([[], ['Soup']], $this->lists());
         self::assertSame([], $this->removed());

@@ -44,8 +44,8 @@ final class IngredientDraft
         . '|together|lots|plenty|things?|stuff|whatever|anything|something|and|or|with|in|into|on|onto|for|if|then|until|till|at|from|per|off|out|up|down|back|a|an|as|of|your|my';
 
     private const LIST_HEADING = 'ingredients?(?: list)?|amounts?|quantity|quantities|shopping(?: list)?|you(?:\'ll|’ll| will)? need|what you(?:\'ll|’ll| will)? need|need|needs|stuff|what goes in|what\'s in it';
-    private const STEPS_HEADING = 'method|directions?|instructions?|steps?|preparation|prep|how to(?: make(?: it)?)?|to make|what to do|process|cooking|how';
-    private const NOTES_HEADING = 'notes?|tips?|nutrition(?: info)?|source|variations?|storage|storing|to store|next time|ideas';
+    private const STEPS_HEADING = 'method|directions?|instructions?|steps?|preparation|prep|how to(?: (?:make|prepare)(?: it)?)?|to make|what to do|process|cooking|how';
+    private const NOTES_HEADING = '(?:private |publisher\'s |cook\'s )?notes?|tips?|nutrition(?: info)?|source|variations?|storage|storing|to store|next time|ideas';
     private const PART_HEADING = '(?:(?:for|to) (?:the )?)?(?:dressing|sauce|topping|toppings|filling|marinade|base|garnish|crust|dough|batter|glaze|icing|frosting|serve|serving|salad|soup|optional|extras?)';
 
     private const VERB = '(?:add|arrange|ask|assemble|bake|baste|beat|blend|blitz|boil|break|bring|brown|brush|build|check|chill|chop|chuck|combine|cook|cool|cover|crack|crumble|crush|cube|cut'
@@ -57,7 +57,7 @@ final class IngredientDraft
     /** Words that start a remark or a joining phrase, not the name of a food. */
     private const REMARK = '(?:i|i\'m|i\'ve|i\'d|we|you|he|she|they|it|it\'s|this|that|these|those|there|here|don\'t|do|does|did|is|was|if|when|once|while|after|before|until|then|next|finally|meanwhile'
         . '|now|first|last|also|or|and|but|so|because|how|why|who|nobody|everyone|everybody|someone|never|always|can|could|should|will|would|must|remember|careful|beware|note|nb|ps|tip'
-        . '|good|great|nice|lovely|best|delicious|yum|yummy|perfect|works|freezes|keeps|lasts|goes|tastes|leftovers|serves|servings?|makes|yields?|feeds|takes|ready|prep|total|time'
+        . '|good|great|nice|lovely|best|delicious|yum|yummy|perfect|works|freezes|keeps|lasts|goes|tastes|leftovers|serves|servings?|makes|yields?|feeds|takes|ready|prep|total|time|active time'
         . '|oven|from|adapted|source|recipe|kids|mum|dad|mom|very|really|too|low|high|medium|gently|slowly|quickly|carefully|optional|double|needs|see)\b';
 
     /** @var list<array{name: string, amount: ?string}> */
@@ -74,13 +74,30 @@ final class IngredientDraft
     public static function from(string $recipeName, string $text): array
     {
         $draft = new self();
-        $draft->readLines($recipeName, mb_scrub($text, 'UTF-8'));
+        $draft->readLines($recipeName, self::withoutIntroduction($recipeName, mb_scrub($text, 'UTF-8')));
         foreach ($draft->prose as $prose) {
+            // "Mince the garlic" and "Seed and dice the tomato" aren't about mince or seeds.
+            $prose = preg_replace('~(?:(?<=^|[.!?;:]\s|\d\s)(?:mince|seed)|(?<=finely\s)mince)(?=\s+\p{L})|\bmince(?=\s+finely)~iu', '', $prose);
             $draft->findFoods($prose);
         }
         // "Peanut noodles" may be the only place that says peanut. A chilli isn't always made with chillies.
         $draft->findFoods(preg_replace('~\bchill?i(?:e?s)?\b~iu', '', "$recipeName. $draft->title"));
         return $draft->items;
+    }
+
+    /**
+     * Leaves out what comes before the ingredients when both they and the steps have a heading, as on recipe websites.
+     * It names the writer and suggests extras, such as bacon, that aren't in the recipe.
+     */
+    private static function withoutIntroduction(string $recipeName, string $text): string
+    {
+        $isLaidOut = preg_match('~^\h*ingredients\h*:?\h*$~imu', $text, $match, PREG_OFFSET_CAPTURE)
+            && preg_match('~^\h*(?:' . self::STEPS_HEADING . ')\h*:?\h*$~imu', $text, offset: $match[0][1]);
+        if (!$isLaidOut) {
+            return $text;
+        }
+        $first = preg_split('~\R~u', ltrim($text))[0];
+        return (self::isTitle($first, $recipeName) ? "$first\n" : '') . substr($text, $match[0][1]);
     }
 
     private function readLines(string $recipeName, string $text): void
@@ -118,7 +135,9 @@ final class IngredientDraft
             if ($line === '') {
                 continue;
             }
-            if (preg_match('~:$~', $line) || preg_match('~^' . self::PART_HEADING . '$~iu', $line)) {
+            // "FOR THE TOPPING (OPTIONAL)"
+            $isPartHeading = !$isBullet && !$isNumbered && preg_match('~^for (?:the )?[^\d,.:]{3,60}$~iu', $line);
+            if ($isPartHeading || preg_match('~:$~', $line) || preg_match('~^' . self::PART_HEADING . '$~iu', $line)) {
                 $this->prose[] = $line;
                 // Another list may start here, even after some steps.
                 $section = $section === 'list' ? 'list' : '';

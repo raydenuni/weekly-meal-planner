@@ -50,5 +50,5 @@
         </ul>
 <?php endif ?>
 <?php if (!$unreviewed && !$reviewed && !$removed && $isConnected): ?>
-        <p>No recipes yet. Put each recipe in its own Google Doc, directly inside the recipe folder.</p>
+        <p>No recipes yet. Put each recipe in its own Google Doc, PDF or Word file, directly inside the recipe folder.</p>
 <?php endif ?>

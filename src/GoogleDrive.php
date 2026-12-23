@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace MealPlanner;
 
-/** Reads the Google Docs in one Drive folder, as a service account that can only view. */
+/** Reads the recipes in one Drive folder (Google Docs, PDFs and Word files), as a service account that can only view. */
 final class GoogleDrive
 {
     private const TOKEN_URL = 'https://oauth2.googleapis.com/token';
@@ -19,6 +19,10 @@ final class GoogleDrive
     private const LIST_INCOMPLETE = "Google Drive didn't list every document. Try again in a few minutes.";
     private const REFUSED = "Google Drive refused the app's request. The website's error log has a short code for the reason.";
 
+    /** Larger files would need more memory than shared hosting may allow. Google has the same limit for documents. */
+    private const MAX_BYTES = 10_000_000;
+    private const TOO_LARGE = 'The file is too large.';
+
     private \CurlHandle $curl;
     private ?string $token = null;
 
@@ -32,37 +36,57 @@ final class GoogleDrive
     }
 
     /**
-     * Lists the folder's Google Docs. The list is always complete: if any of it is missing, this throws.
+     * Lists the folder's recipes. The list is always complete: if any of it is missing, this throws.
      *
-     * @return array<string, array{name: string, version: int}> keyed by Drive document id
+     * @return array<string, array{name: string, version: int, type: FileType, size: int}> keyed by Drive's id
      */
     public function documents(): array
     {
         $this->checkFolder();
         $documents = [];
+        $types = implode(' or ', array_map(static fn (FileType $type) => "mimeType = '{$type->mimeType()}'", FileType::cases()));
         $pageToken = null;
         do {
             $page = $this->getJson('', [
                 'q' => "'{$this->settings['folder']}' in parents"
-                    . " and mimeType = 'application/vnd.google-apps.document' and trashed = false",
-                'fields' => 'nextPageToken, incompleteSearch, files(id, name, version)',
+                    . " and ($types) and trashed = false",
+                'fields' => 'nextPageToken, incompleteSearch, files(id, name, version, mimeType, size)',
                 'pageSize' => 1000,
             ] + ($pageToken === null ? [] : ['pageToken' => $pageToken]));
             if (($page['incompleteSearch'] ?? false) || !isset($page['files'])) {
                 throw new DriveProblem(self::LIST_INCOMPLETE);
             }
             foreach ($page['files'] as $file) {
-                $documents[$file['id']] = ['name' => $file['name'], 'version' => (int) $file['version']];
+                $type = FileType::fromMimeType($file['mimeType']);
+                $documents[$file['id']] = [
+                    'name' => $type->tidyName($file['name']),
+                    'version' => (int) $file['version'],
+                    'type' => $type,
+                    'size' => (int) ($file['size'] ?? 0),
+                ];
             }
             $pageToken = $page['nextPageToken'] ?? null;
         } while ($pageToken !== null);
         return $documents;
     }
 
-    /** A document's text, with ordinary line endings. */
-    public function text(string $id): string
+    /**
+     * A recipe's text, with ordinary line endings. It's empty for a file that has none, such as a scan.
+     *
+     * @param array{name: string, version: int, type: FileType, size: int} $document as documents() gives it
+     */
+    public function text(string $id, array $document): string
     {
-        $text = mb_scrub($this->get('/' . rawurlencode($id) . '/export', ['mimeType' => 'text/plain']), 'UTF-8');
+        $path = '/' . rawurlencode($id);
+        // Google gives a size for its own documents too, but only their text is fetched.
+        if ($document['type'] !== FileType::GoogleDoc && $document['size'] > self::MAX_BYTES) {
+            throw new DriveProblem(self::TOO_LARGE, isWholeDrive: false);
+        }
+        $text = mb_scrub(match ($document['type']) {
+            FileType::GoogleDoc => $this->get("$path/export", ['mimeType' => 'text/plain']),
+            FileType::Pdf => PdfText::from($this->get($path, ['alt' => 'media'])),
+            FileType::Word => WordText::from($this->get($path, ['alt' => 'media'])),
+        }, 'UTF-8');
         return trim(str_replace(["\u{FEFF}", "\r\n", "\r"], ['', "\n", "\n"], $text));
     }
 
