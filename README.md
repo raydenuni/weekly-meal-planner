@@ -28,4 +28,8 @@ Tests never contact Google. `tests/fixtures/fake-google.php` is a small server t
 
 Ingredients that may not be vegetarian are flagged during review, using the word list in `src/MeatWords.php`. Add a word there when one is missed; recipes it flags go back for review by themselves.
 
+What each allergy covers is listed in `src/AllergyWords.php`: "nuts" includes cashews, and "bread" means wheat. Add a word there when one is missed, with a test in `tests/AllergiesTest.php`.
+
+Plans are drawn at random. Tests can fix the outcome with the `seed` setting, as they stop the clock with `clock`.
+
 The app has no runtime packages, so Composer isn't needed on the server. Only `public/` is served to the web.

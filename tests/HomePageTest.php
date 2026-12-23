@@ -6,13 +6,12 @@ namespace MealPlanner\Tests;
 
 final class HomePageTest extends AppTestCase
 {
-    public function testShowsThatTheAppCanReachItsDatabase(): void
+    public function testShowsTheAppAfterSigningIn(): void
     {
         $page = $this->openAppSignedIn()->get('/');
 
         self::assertSame(200, $page->status);
-        self::assertStringContainsString('Weekly meal planner', $page->body);
-        self::assertStringContainsString('Database connected', $page->body);
+        self::assertStringContainsString('<h1>Your time zone</h1>', $page->body);
         self::assertStringContainsString('width=device-width', $page->body);
         self::assertSame([], $page->headers('X-Powered-By'));
         foreach (['host', 'port', 'name', 'user', 'password'] as $setting) {

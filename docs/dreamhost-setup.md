@@ -104,7 +104,8 @@ The `/public` part matters: it keeps everything else in the project off the web.
 
 After a few minutes, check these on your phone, using your own address:
 
-- `https://meals.example.com` asks for the household password and has no security warning. After you sign in, it shows "Database connected".
+- `https://meals.example.com` asks for the household password and has no security warning. After you sign in, it asks for your time zone. Check the suggestion, then choose **Use this time zone**. You then see "Next week" with its seven days, which stay empty until you add quick meals or load your recipes.
+- If it says "The app can't reach its database" instead, wait a few minutes and reload. If that doesn't help, repeat the step that saves the database details.
 - `http://meals.example.com`, without the "s", changes to `https://`.
 - `https://meals.example.com/config.example.php` says "Page not found" once you're signed in.
 

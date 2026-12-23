@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace MealPlanner\Tests;
+
+/** Recipes in the week plan. */
+final class RecipeDinnersTest extends AppTestCase
+{
+    use ReviewsRecipes {
+        setUp as private setUpRecipes;
+    }
+    use PlansWeeks;
+
+    protected function setUp(): void
+    {
+        $this->setUpRecipes();
+        $this->liveIn('Europe/London');
+    }
+
+    public function testOnlyReviewedMainsAreSuggested(): void
+    {
+        $this->review($this->load('Black bean chilli', 'black-bean-chilli'), 'main');
+        $this->review($this->load('Apple sauce', 'apple-sauce'), 'side');
+        $this->review($this->load('Overnight oats', 'overnight-oats'), 'breakfast');
+        $this->load('Lentil soup', 'lentil-soup');
+
+        self::assertSame(['Black bean chilli'], $this->planned());
+    }
+
+    public function testAllergiesAreCheckedAgainstTheConfirmedIngredients(): void
+    {
+        $this->addProfile('Robin', 'sunflower');
+        $this->addQuickMeal('Tacos');
+        $recipe = $this->load('Pasta bake', 'pasta-bake');
+        $this->review($recipe, 'main', [['Sunflower seeds', '']]);
+
+        self::assertSame(['Tacos'], $this->planned());
+    }
+
+    public function testASwapCountsInsteadOfWhatTheRecipeSays(): void
+    {
+        $this->addProfile('Robin', 'soy');
+        $this->addProfile('Sam', 'beef');
+        foreach (['Pie one' => 'Tofu', 'Pie two' => 'Lentils'] as $name => $swap) {
+            $recipe = $this->load($name, 'pasta-bake');
+            $this->review($recipe, 'main', [['Beef', '']], ['Beef' => $swap]);
+        }
+
+        self::assertSame(['Pie two'], $this->planned());
+    }
+
+    public function testARecipeThatNeedsReviewAgainStaysInThePlanWithAWarning(): void
+    {
+        $recipe = $this->load('Pasta bake', 'pasta-bake');
+        $this->review($recipe, 'main');
+        self::assertSame(['Pasta bake'], $this->planned());
+        self::assertStringNotContainsString('needs review again', $this->browser->get('/')->body);
+
+        // As if a word had been added to the list of meat since the review.
+        self::database()->exec("UPDATE recipe_ingredients SET name = 'Gelatin' WHERE name LIKE '%pasta%'");
+
+        self::assertSame(['Pasta bake'], $this->planned());
+        self::assertStringContainsString('needs review again', $this->browser->get('/')->body);
+    }
+
+    /**
+     * Confirms a recipe with only these ingredients, or with those it was drafted with.
+     *
+     * @param list<array{string, string}> $ingredients
+     * @param array<string, string> $swaps by ingredient
+     */
+    private function review(string $recipe, string $type, array $ingredients = [], array $swaps = []): void
+    {
+        $form = ['type' => $type] + $this->form($recipe);
+        if ($ingredients) {
+            $count = count($ingredients);
+            $form['ingredient_id'] = array_fill(0, $count, '0');
+            $form['ingredient_name'] = array_column($ingredients, 0);
+            $form['ingredient_amount'] = array_column($ingredients, 1);
+            $form['ingredient_swap'] = array_map(static fn (array $row) => $swaps[$row[0]] ?? '', $ingredients);
+            $form['ingredient_swap_for'] = array_fill(0, $count, '');
+        }
+        $page = $this->browser->post("$recipe/review", $form);
+        self::assertSame(303, $page->status, $page->body);
+    }
+
+    /** @return list<string> the different meals planned for next week */
+    private function planned(): array
+    {
+        return array_values(array_unique(self::dinners($this->browser->get('/'))));
+    }
+}

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace MealPlanner;
 
+use Random\Engine\{PcgOneseq128XslRr64, Secure};
+use Random\Randomizer;
+
 /** Settings and secrets, kept in a file beside the project folder. See config.example.php. */
 final readonly class Config
 {
@@ -14,12 +17,14 @@ final readonly class Config
      * @param ?string $clock a fixed UTC time to use instead of the real one, for tests
      * @param array{address?: string, seconds?: int} $google a server that stands in for Google, and how
      *     long a refresh may take, for tests
+     * @param ?int $seed makes every random choice repeatable, for tests
      */
     public function __construct(
         #[\SensitiveParameter] public array $database,
         #[\SensitiveParameter] public ?array $drive = null,
         private ?string $clock = null,
         private array $google = [],
+        private ?int $seed = null,
     ) {
     }
 
@@ -40,6 +45,7 @@ final readonly class Config
             $settings['drive'] ?? null,
             $settings['clock'] ?? null,
             $settings['google'] ?? [],
+            $settings['seed'] ?? null,
         );
     }
 
@@ -50,7 +56,7 @@ final readonly class Config
      */
     public function withDatabase(#[\SensitiveParameter] array $database): self
     {
-        return new self($database, $this->drive, $this->clock, $this->google);
+        return new self($database, $this->drive, $this->clock, $this->google, $this->seed);
     }
 
     /**
@@ -60,12 +66,17 @@ final readonly class Config
      */
     public function withDrive(#[\SensitiveParameter] array $drive): self
     {
-        return new self($this->database, $drive, $this->clock, $this->google);
+        return new self($this->database, $drive, $this->clock, $this->google, $this->seed);
     }
 
     public function now(): \DateTimeImmutable
     {
         return new \DateTimeImmutable($this->clock ?? 'now', new \DateTimeZone('UTC'));
+    }
+
+    public function random(): Randomizer
+    {
+        return new Randomizer($this->seed === null ? new Secure() : new PcgOneseq128XslRr64($this->seed));
     }
 
     /** The recipe folder, or null if Google Drive isn't connected yet. */
@@ -88,6 +99,7 @@ final readonly class Config
             'drive' => $this->drive,
             'clock' => $this->clock,
             'google' => $this->google,
+            'seed' => $this->seed,
         ]);
         $temporary = tempnam(dirname(self::path()), 'meal-planner-config');
         chmod($temporary, 0600);

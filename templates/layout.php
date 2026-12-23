@@ -12,7 +12,7 @@
 <body>
 <?php if ($signedIn ?? true): ?>
     <nav>
-        <a href="/">Home</a>
+        <a href="/">Week</a>
         <a href="/recipes">Recipes</a>
         <a href="/profiles">Profiles</a>
         <a href="/quick-meals">Quick meals</a>

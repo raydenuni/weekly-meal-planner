@@ -58,20 +58,26 @@ final class App
         $recipes = new Recipes($database, $config->now());
         $meals = new QuickMeals($database);
         $ratings = new Ratings($database);
+        $profiles = new Profiles($database);
+        $allergies = new Allergies($profiles);
+        $dinners = new Meals($meals, $recipes);
         $routes = [
-            'GET /' => fn () => Response::page('home', ['title' => 'Weekly meal planner']),
+            ...(new WeekPages(new Household($database), new WeekPlans($database, $dinners, $allergies), $dinners, $allergies, $config))->routes(),
             'GET /sign-in' => fn () => Response::redirect('/'),
             'POST /sign-in' => fn () => Response::redirect('/'),
-            ...(new ProfilePages(new Profiles($database)))->routes(),
+            ...(new ProfilePages($profiles))->routes(),
             ...(new RecipePages($recipes, $ratings, $config))->routes(),
             ...(new QuickMealPages($meals, $ratings))->routes(),
             ...(new RatingPages($ratings, $meals, $recipes))->routes(),
         ];
         try {
             foreach ($routes as $route => $handler) {
-                $pattern = '~^' . str_replace('{id}', '(\d{1,9})', $route) . '$~D';
+                $pattern = '~^' . strtr($route, ['{id}' => '(\d{1,9})', '{date}' => '(\d{4}-\d{2}-\d{2})']) . '$~D';
                 if (preg_match($pattern, "$request->method $request->path", $match)) {
-                    return $handler($request, ...array_map(intval(...), array_slice($match, 1)));
+                    return $handler($request, ...array_map(
+                        static fn (string $value) => ctype_digit($value) ? (int) $value : $value,
+                        array_slice($match, 1),
+                    ));
                 }
             }
             throw new NotFound('No such address.');

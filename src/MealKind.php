@@ -17,4 +17,10 @@ enum MealKind: string
             self::Recipe => "/recipes/$id",
         };
     }
+
+    /** The same for the same meal, and different for every other one. */
+    public function key(int $id): string
+    {
+        return "$this->value-$id";
+    }
 }
