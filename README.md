@@ -21,4 +21,6 @@ Needs PHP 8.3 with `pdo_mysql`, Composer, and MySQL 8 (`mysqld` and `mysql`). Th
 
 Database changes are numbered files in `database/migrations/`, such as `001-create-profiles.sql`. Each holds **one** SQL statement, because MySQL can't undo a table change that fails partway. Never edit a file once it has been published; add another.
 
+From ticket 04 on, numbers start with the ticket's own number, so that work done in parallel doesn't clash: ticket 04 uses `040` to `049`, and ticket 12 uses `120` to `129`.
+
 The app has no runtime packages, so Composer isn't needed on the server. Only `public/` is served to the web.
