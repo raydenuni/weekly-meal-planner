@@ -269,6 +269,8 @@ final readonly class WeekPages
             // Marked days aren't missing anything.
             'unfilled' => $unfilled = (bool) array_filter($days, static fn (array $day) => $day['kind'] === DayKind::Meal && $day['meal'] === null),
             'emptyDays' => count(array_filter($days, static fn (array $day) => $day['kind'] === DayKind::Meal && $day['meal'] === null)),
+            // Approving can't be undone and stops the app from filling days, so an untouched, empty plan isn't offered.
+            'hasNothing' => $days !== [] && !array_filter($days, static fn (array $day) => $day['kind'] !== DayKind::Meal || $day['meal'] !== null),
             'hasMeals' => $isNext && !$approved && $unfilled && $this->meals->available() !== [],
             'timeZone' => $this->household->timeZone()?->getName(),
         ]);

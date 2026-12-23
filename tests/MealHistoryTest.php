@@ -69,10 +69,22 @@ final class MealHistoryTest extends AppTestCase
         self::assertStringContainsString('Draft:', $this->browser->get('/')->body);
     }
 
+    public function testANextWeekWithNothingInItIsNotOfferedForApproval(): void
+    {
+        $empty = $this->browser->get('/');
+
+        self::assertStringContainsString('Some days are empty', $empty->body);
+        self::assertStringNotContainsString('/approve"', $empty->html);
+
+        $this->addQuickMeals(10);
+        self::assertStringContainsString('/approve"', $this->browser->get('/')->html);
+    }
+
     public function testAWeekWithEmptyDaysCanBeApprovedAndIsNotFilledAfterwards(): void
     {
-        self::assertStringContainsString('Some days are empty', $this->browser->get('/')->body);
-        self::assertStringContainsString('7 days have no dinner', $this->browser->get('/')->body);
+        $this->browser->get('/');
+        $this->mark(self::MONDAY, 'eating-out');
+        self::assertStringContainsString('6 days have no dinner', $this->browser->get('/')->body);
         $this->approve();
         $this->addQuickMeals(10);
 
