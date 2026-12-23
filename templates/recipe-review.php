@@ -16,7 +16,30 @@
             <label class="tick"><input type="checkbox" name="quick" value="1"<?= $quick ? ' checked' : '' ?>> Quick to make</label>
 
             <h2>Ingredients</h2>
-<?php if ($recipe['reviewedBefore'] && $recipe['unresolved']): ?>
+<?php if ($changes !== null): ?>
+            <p class="hint"><strong>The document changed since this recipe was reviewed.</strong> Your corrections are still here. Compare them with the new text, then confirm.</p>
+<?php
+$isNew = static fn (array $offer) => $offer['id'] === null;
+$names = static fn (array $ingredients) => implode(', ', array_unique(array_column($ingredients, 'name')));
+$saved = array_column($recipe['ingredients'], null, 'id');
+$news = array_filter([
+    'New in the recipe' => $names(array_filter($changes->offers, $isNew)),
+    'No longer in the recipe' => $names(array_intersect_key($saved, array_flip($changes->gone))),
+    'New amount in the recipe' => $names(array_intersect_key($saved, $changes->amounts)),
+    'You removed these before, but their amount changed' => $names(array_filter($changes->offers, static fn (array $offer) => !$isNew($offer))),
+    'You removed these before, and the recipe still has them' => implode(', ', array_unique($changes->leftOut)),
+]);
+?>
+<?php if ($news): ?>
+            <ul class="changes">
+<?php foreach ($news as $what => $which): ?>
+                <li><strong><?= $what ?>:</strong> <?= $e($which) ?>.</li>
+<?php endforeach ?>
+            </ul>
+<?php else: ?>
+            <p class="hint">The app found the same ingredients in it as before.</p>
+<?php endif ?>
+<?php elseif ($recipe['reviewedBefore'] && $recipe['unresolved']): ?>
             <p class="hint"><strong>This recipe was reviewed before, but some ingredients may not be vegetarian.</strong> Your corrections are still here. Still to decide: <?= $e(implode(', ', $recipe['unresolved'])) ?>.</p>
 <?php elseif (!$recipe['reviewedBefore'] && !$recipe['ingredients']): ?>
             <p class="hint"><strong>No ingredients were recognised in this recipe.</strong> Add them here.</p>
@@ -25,13 +48,25 @@
 <?php endif ?>
             <p class="hint">Amounts are kept exactly as you write them. An ingredient that may not be vegetarian is flagged: write what to buy instead, or tick that it's fine.</p>
             <div class="ingredient-row with-remove ingredient-heading" aria-hidden="true"><span>Ingredient</span><span>Amount</span><span>Remove</span></div>
+<?php $quote = static fn (?string $amount) => $amount === null ? 'no amount' : "“{$e($amount)}”" ?>
 <?php foreach ($rows as $i => $row): ?>
             <div class="ingredient-row with-remove">
                 <input type="hidden" name="ingredient_id[]" value="<?= $row['id'] ?: '' ?>">
+                <input type="hidden" name="ingredient_key[]" value="<?= $e($row['key']) ?>">
                 <input name="ingredient_name[]" value="<?= $e($row['name']) ?>" maxlength="200" autocomplete="off" aria-label="Ingredient">
                 <input name="ingredient_amount[]" value="<?= $e($row['amount']) ?>" maxlength="100" autocomplete="off" aria-label="Amount">
 <?php if ($row['name'] . $row['amount'] !== ''): ?>
                 <label class="remove"><input type="checkbox" name="ingredient_remove[]" value="<?= $i ?>"<?= $row['remove'] ? ' checked' : '' ?> aria-label="Remove <?= $e($row['name'] === '' ? $row['amount'] : $row['name']) ?>"></label>
+<?php endif ?>
+<?php if ($row['offer'] !== null && $row['offer']['id'] === null): ?>
+                <p class="mark">New in the recipe.</p>
+<?php elseif ($row['offer'] !== null): ?>
+                <p class="mark">You removed this before. The recipe now says <?= $quote($row['offer']['amount']) ?>. To use it, untick Remove.</p>
+<?php elseif ($row['gone']): ?>
+                <p class="mark">No longer in the recipe. Tick Remove if it isn’t needed.</p>
+<?php elseif ($row['amountChange'] !== null): ?>
+<?php ['from' => $from, 'to' => $to, 'added' => $isAdded] = $row['amountChange'] ?>
+                <p class="mark"><?= $isAdded ? 'The recipe now says ' . $quote($to) : 'The amount in the recipe changed from ' . $quote($from) . ' to ' . $quote($to) ?>.</p>
 <?php endif ?>
 <?php /* Every row sends these, so that the lists of fields stay in step. */ ?>
                 <input type="hidden" name="ingredient_swap_for[]" value="<?= $e($row['swapFor']) ?>">

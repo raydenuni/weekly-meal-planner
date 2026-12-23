@@ -202,6 +202,7 @@ cd ~/weekly-meal-planner
 | "The Google Drive API isn't turned on" | Do part A, step 3, and check that the right project is showing. Wait a few minutes, then refresh. |
 | "The app can't see the recipe folder" | Do part B again. |
 | "Google didn't accept the app's key" | Do parts C and D again. |
+| "There are no Google Docs in the recipe folder" | The recipes are kept as they were. Put the documents back directly in the folder, or do part D again if the folder is a new one. |
 | "These documents couldn't be read" | Open each one in Google Docs to check it. A very large document can't be loaded; the limit is 10 MB. |
 | "The app can't reach its database" | Wait if the hostname is new (up to 4 hours). Otherwise do step 6 again. |
 | "PHP 8.3 or newer is needed" | Check that PHP 8.3 is still offered by DreamHost; the project may need an update. |

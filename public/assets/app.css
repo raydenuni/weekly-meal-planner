@@ -448,6 +448,22 @@ input[type="checkbox"] {
     border-style: dashed;
 }
 
+/* What changed in the document since the last review. */
+.mark {
+    grid-column: 1 / -1;
+    margin: 0 0 0.5rem;
+    padding-left: 0.625rem;
+    border-left: 4px solid var(--good);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.changes {
+    margin: 0 0 0.75rem;
+    padding-left: 1.25rem;
+    overflow-wrap: anywhere;
+}
+
 .flag {
     grid-column: 1 / -1;
     margin-bottom: 0.75rem;

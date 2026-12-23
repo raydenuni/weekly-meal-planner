@@ -307,8 +307,8 @@ final class RecipeReviewTest extends AppTestCase
         $this->google->put('Soup', 'Soup', "2 leeks\n1 potato");
         $this->browser->post('/recipes/refresh');
 
-        self::assertSame($saved, $this->ingredients($recipe));
-        self::assertSame([[], ['Soup']], $this->lists());
+        self::assertSame([...$saved, ['leeks', '2'], ['potato', '1']], $this->ingredients($recipe));
+        self::assertSame([['Soup'], []], $this->lists(), 'The new text needs a review.');
     }
 
     public function testAReviewOfTextThatHasSinceChangedIsNotSavedWithoutAnotherLook(): void

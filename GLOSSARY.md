@@ -49,8 +49,12 @@ The previous night's dinner, eaten again as a lunch or dinner.
 _Avoid_: Extras, second serving
 
 **Review**:
-A person's confirmation of a recipe's type, ingredients and vegetarian swaps, needed before it can be suggested.
+A person's confirmation of a recipe's type, ingredients and vegetarian swaps, needed before it can be suggested. Needed again when the recipe's text changes.
 _Avoid_: Approval, rating
+
+**Removed recipe**:
+A recipe whose document has left the Drive folder. It can't be suggested, but its details and ratings are kept.
+_Avoid_: Deleted recipe, retired recipe
 
 ### Planning
 
