@@ -10,7 +10,7 @@ use Random\Randomizer;
 /** The saved week plans. There is at most one for each week, shared by everyone. */
 final readonly class WeekPlans
 {
-    public function __construct(private PDO $database, private Meals $meals, private Allergies $allergies)
+    public function __construct(private PDO $database, private Meals $meals, private Allergies $allergies, private Suggestions $suggestions)
     {
     }
 
@@ -21,7 +21,7 @@ final readonly class WeekPlans
         return $days === null ? null : array_map(static fn (array $day) => $day['meal'], $days);
     }
 
-    /** @return ?array<string, array{kind: DayKind, meal: ?Meal, pinned: bool, side: ?Meal}> by date; null if the week has no plan */
+    /** @return ?array<string, array{kind: DayKind, meal: ?Meal, pinned: bool, side: ?Meal, reason: ?string}> by date; null if the week has no plan */
     public function days(Week $week): ?array
     {
         $saved = $this->saved($week);
@@ -31,6 +31,8 @@ final readonly class WeekPlans
                 'meal' => $day['meal'] === null ? null : $this->meals->get($day['meal']['kind'], $day['meal']['id']),
                 'pinned' => $day['pinned'],
                 'side' => $day['side'] === null ? null : $this->meals->get(MealKind::Recipe, $day['side']),
+                // Why the app suggested the meal. It can hold what people typed.
+                'reason' => $day['reason'],
             ],
             $saved,
         );
@@ -69,9 +71,9 @@ final readonly class WeekPlans
      * once one is. A meal that is already planned never changes here, marked days are left as they are, and an
      * approved plan is left alone.
      *
-     * @param array<string, string> $lastEaten as MealHistory::lastEaten() gives it
+     * @param string $today the date where the household lives
      */
-    public function draft(Week $week, Randomizer $random, array $lastEaten): void
+    public function draft(Week $week, Randomizer $random, string $today): void
     {
         $saved = $this->saved($week);
         if ($saved !== null && (!array_filter($saved, self::isWaiting(...)) || $this->isApproved($week))) {
@@ -79,6 +81,7 @@ final readonly class WeekPlans
         }
         // Read before the lock, because looking at recipes can start a transaction of its own.
         $meals = $this->allowed();
+        $facts = $this->suggestions->facts($week, $meals, $today);
 
         $this->database->beginTransaction();
         try {
@@ -89,9 +92,9 @@ final readonly class WeekPlans
             $kept = self::keys($saved ?? []);
             // Someone may have approved it while this waited.
             $empty = $this->isApproved($week) ? [] : array_keys(array_diff_key($week->days(), $kept, self::marked($saved ?? [])));
-            $chosen = Planner::fill($empty, $kept, $meals, $random, $lastEaten);
+            $chosen = Planner::fill($empty, $kept, $meals, $random, $facts);
             foreach ($empty as $day) {
-                $this->put($week, $day, $chosen[$day] ?? null);
+                $this->suggest($week, $day, $chosen[$day] ?? null);
             }
             $this->database->commit();
         } catch (\Throwable $e) {
@@ -165,10 +168,11 @@ final readonly class WeekPlans
         });
     }
 
-    public function reroll(Week $week, string $day, string $seen, Randomizer $random, \DateTimeImmutable $now): ?PlanNote
+    public function reroll(Week $week, string $day, string $seen, Randomizer $random, \DateTimeImmutable $now, string $today): ?PlanNote
     {
         $meals = $this->allowed();
-        return $this->change($week, function (array $saved) use ($week, $day, $seen, $random, $now, $meals) {
+        $facts = $this->suggestions->facts($week, $meals, $today);
+        return $this->change($week, function (array $saved) use ($week, $day, $seen, $random, $now, $meals, $facts) {
             if ($seen !== self::stateIn($saved, $day)) {
                 return PlanNote::Stale;
             }
@@ -178,7 +182,7 @@ final readonly class WeekPlans
             if ($saved[$day]['pinned'] ?? false) {
                 return PlanNote::Pinned;
             }
-            return $this->replace($week, $saved, [$day], $meals, $random, $now, false) ? null : PlanNote::NoOtherMeal;
+            return $this->replace($week, $saved, [$day], $meals, $facts, $random, $now, false) ? null : PlanNote::NoOtherMeal;
         });
     }
 
@@ -187,11 +191,13 @@ final readonly class WeekPlans
      *
      * @param string $seen what weekState() gave for the page the change came from
      * @param string $from a date; earlier days are left as they are
+     * @param string $today the date where the household lives
      */
-    public function rerollWeek(Week $week, string $seen, string $from, Randomizer $random, \DateTimeImmutable $now): ?PlanNote
+    public function rerollWeek(Week $week, string $seen, string $from, Randomizer $random, \DateTimeImmutable $now, string $today): ?PlanNote
     {
         $meals = $this->allowed();
-        return $this->change($week, function (array $saved) use ($week, $seen, $from, $random, $now, $meals) {
+        $facts = $this->suggestions->facts($week, $meals, $today);
+        return $this->change($week, function (array $saved) use ($week, $seen, $from, $random, $now, $meals, $facts) {
             if ($seen !== self::stateOfWeek($week, $saved)) {
                 return PlanNote::Stale;
             }
@@ -201,7 +207,7 @@ final readonly class WeekPlans
                 static fn (string $day) => $day >= $from && !($saved[$day]['pinned'] ?? false)
                     && !isset(self::marked($saved)[$day]) && !isset($recorded[$day]),
             ));
-            $changed = $this->replace($week, $saved, $days, $meals, $random, $now, true);
+            $changed = $this->replace($week, $saved, $days, $meals, $facts, $random, $now, true);
             return match (true) {
                 !$changed => PlanNote::NothingRerolled,
                 $changed < count($days) => PlanNote::SomeKept,
@@ -236,10 +242,11 @@ final readonly class WeekPlans
      * Marks a day as eating out, leftovers or empty, which drops its dinner and pin. DayKind::Meal unmarks it
      * and suggests a dinner, if there is one that everyone can eat.
      */
-    public function mark(Week $week, string $day, DayKind $kind, string $seen, Randomizer $random, array $lastEaten): ?PlanNote
+    public function mark(Week $week, string $day, DayKind $kind, string $seen, Randomizer $random, string $today): ?PlanNote
     {
         $meals = $this->allowed();
-        return $this->change($week, function (array $saved) use ($week, $day, $kind, $seen, $random, $meals, $lastEaten) {
+        $facts = $this->suggestions->facts($week, $meals, $today);
+        return $this->change($week, function (array $saved) use ($week, $day, $kind, $seen, $random, $meals, $facts) {
             if ($seen !== self::stateIn($saved, $day)) {
                 return PlanNote::Stale;
             }
@@ -250,8 +257,8 @@ final readonly class WeekPlans
             $this->put($week, $day, null);
             $this->run('UPDATE week_plan_dinners SET kind = ?, pinned = FALSE WHERE day = ?', $kind->value, $day);
             if ($kind === DayKind::Meal) {
-                $chosen = Planner::fill([$day], self::keys($saved), $meals, $random, $lastEaten);
-                $this->put($week, $day, $chosen[$day] ?? null);
+                $chosen = Planner::fill([$day], self::keys($saved), $meals, $random, $facts);
+                $this->suggest($week, $day, $chosen[$day] ?? null);
             }
             return null;
         });
@@ -286,7 +293,7 @@ final readonly class WeekPlans
     }
 
     /**
-     * Swaps what two days of one week hold, pins, sides and marks included.
+     * Swaps what two days of one week hold, pins, sides, marks and reasons included.
      *
      * @param string $seen what weekState() gave for the page the change came from
      */
@@ -296,14 +303,15 @@ final readonly class WeekPlans
             if ($seen !== self::stateOfWeek($week, $saved)) {
                 return PlanNote::Stale;
             }
-            foreach ([$from => $saved[$to], $to => $saved[$from]] as $day => ['kind' => $kind, 'meal' => $meal, 'pinned' => $pinned, 'side' => $side]) {
+            foreach ([$from => $saved[$to], $to => $saved[$from]] as $day => ['kind' => $kind, 'meal' => $meal, 'pinned' => $pinned, 'side' => $side, 'reason' => $reason]) {
                 $this->run(
-                    'UPDATE week_plan_dinners SET kind = ?, meal_kind = ?, meal_id = ?, side_id = ?, pinned = ? WHERE day = ?',
+                    'UPDATE week_plan_dinners SET kind = ?, meal_kind = ?, meal_id = ?, side_id = ?, pinned = ?, reason = ? WHERE day = ?',
                     $kind->value,
                     $meal['kind']->value ?? null,
                     $meal['id'] ?? null,
                     $side,
                     (int) $pinned,
+                    $reason,
                     $day,
                 );
             }
@@ -314,24 +322,24 @@ final readonly class WeekPlans
     /**
      * Gives each of the days another meal where there is one, and records each meal that was replaced.
      *
-     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> $saved
+     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> $saved
      * @param list<string> $days
      * @param list<Meal> $meals
      * @return int how many days got a different meal
      */
-    private function replace(Week $week, array $saved, array $days, array $meals, Randomizer $random, \DateTimeImmutable $now, bool $wholeWeek): int
+    private function replace(Week $week, array $saved, array $days, array $meals, SuggestionFacts $facts, Randomizer $random, \DateTimeImmutable $now, bool $wholeWeek): int
     {
         $keys = self::keys($saved);
         $rerolled = array_flip($days);
-        $chosen = Planner::replace($days, array_diff_key($keys, $rerolled), $meals, $random, array_intersect_key($keys, $rerolled));
+        $chosen = Planner::replace($days, array_diff_key($keys, $rerolled), $meals, $random, array_intersect_key($keys, $rerolled), $facts);
 
         $changed = 0;
-        foreach ($chosen as $day => $meal) {
+        foreach ($chosen as $day => $suggestion) {
             $old = $saved[$day]['meal'] ?? null;
-            if ($meal->key() === ($keys[$day] ?? null)) {
+            if ($suggestion->meal->key() === ($keys[$day] ?? null)) {
                 continue;
             }
-            $this->put($week, $day, $meal);
+            $this->suggest($week, $day, $suggestion);
             $changed++;
             if ($old !== null) {
                 $this->run(
@@ -356,27 +364,38 @@ final readonly class WeekPlans
         ));
     }
 
-    /** Unmarks the day, and drops its side if the meal changes. Leaves whether it is pinned as it was. */
-    private function put(Week $week, string $day, ?Meal $meal): void
+    /** Puts a meal that the planner picked on the day, or nothing if there was none. */
+    private function suggest(Week $week, string $day, ?Suggestion $suggestion): void
+    {
+        $this->put($week, $day, $suggestion?->meal, $suggestion?->reason);
+    }
+
+    /**
+     * Unmarks the day, and drops its side if the meal changes. Leaves whether it is pinned as it was.
+     *
+     * @param ?string $reason why the app suggested the meal, or null if a person chose it
+     */
+    private function put(Week $week, string $day, ?Meal $meal, ?string $reason = null): void
     {
         $this->run(
-            'INSERT INTO week_plan_dinners (day, monday, meal_kind, meal_id) VALUES (?, ?, ?, ?) AS new
+            'INSERT INTO week_plan_dinners (day, monday, meal_kind, meal_id, reason) VALUES (?, ?, ?, ?, ?) AS new
              ON DUPLICATE KEY UPDATE
                  -- First, while the columns still hold the old meal.
                  side_id = IF(week_plan_dinners.meal_kind <=> new.meal_kind AND week_plan_dinners.meal_id <=> new.meal_id,
                      week_plan_dinners.side_id, NULL),
-                 kind = \'meal\', meal_kind = new.meal_kind, meal_id = new.meal_id',
+                 kind = \'meal\', meal_kind = new.meal_kind, meal_id = new.meal_id, reason = new.reason',
             $day,
             $week->key(),
             $meal?->kind->value,
             $meal?->id,
+            $reason,
         );
     }
 
     /**
      * Makes one change to a saved plan while no one else can.
      *
-     * @param \Closure(array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}>): ?PlanNote $change
+     * @param \Closure(array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}>): ?PlanNote $change
      *     given the plan as it is now
      */
     private function change(Week $week, \Closure $change): ?PlanNote
@@ -384,7 +403,7 @@ final readonly class WeekPlans
         return (new WeekLock($this->database))->during($week, fn () => $change($this->saved($week) ?? []));
     }
 
-    /** @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> $saved */
+    /** @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> $saved */
     private static function stateIn(array $saved, string $day): string
     {
         return self::dayState(
@@ -402,15 +421,15 @@ final readonly class WeekPlans
     }
 
     /**
-     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> $saved
-     * @return array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> the days that a person marked
+     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> $saved
+     * @return array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> the days that a person marked
      */
     private static function marked(array $saved): array
     {
         return array_filter($saved, static fn (array $day) => $day['kind'] !== DayKind::Meal);
     }
 
-    /** @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> $saved */
+    /** @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> $saved */
     private static function stateOfWeek(Week $week, array $saved): string
     {
         return self::weekState(array_map(
@@ -420,7 +439,7 @@ final readonly class WeekPlans
     }
 
     /**
-     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> $saved
+     * @param array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> $saved
      * @return array<string, string> the key of each day's meal, by date, without the days that have none
      */
     private static function keys(array $saved): array
@@ -434,10 +453,10 @@ final readonly class WeekPlans
         return $keys;
     }
 
-    /** @return ?array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int}> by date */
+    /** @return ?array<string, array{kind: DayKind, meal: ?array{kind: MealKind, id: int}, pinned: bool, side: ?int, reason: ?string}> by date */
     private function saved(Week $week): ?array
     {
-        $rows = $this->run('SELECT day, kind, meal_kind, meal_id, side_id, pinned FROM week_plan_dinners WHERE monday = ? ORDER BY day', $week->key());
+        $rows = $this->run('SELECT day, kind, meal_kind, meal_id, side_id, pinned, reason FROM week_plan_dinners WHERE monday = ? ORDER BY day', $week->key());
         $days = [];
         foreach ($rows as $row) {
             $days[$row['day']] = [
@@ -447,6 +466,7 @@ final readonly class WeekPlans
                     ? null
                     : ['kind' => MealKind::from($row['meal_kind']), 'id' => (int) $row['meal_id']],
                 'pinned' => (bool) $row['pinned'],
+                'reason' => $row['reason'],
             ];
         }
         return $days ?: null;

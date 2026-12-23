@@ -61,11 +61,11 @@ final class App
         $profiles = new Profiles($database);
         $allergies = new Allergies($profiles);
         $dinners = new Meals($meals, $recipes);
-        $plans = new WeekPlans($database, $dinners, $allergies);
+        $history = new MealHistory($database, $dinners);
+        $plans = new WeekPlans($database, $dinners, $allergies, new Suggestions($database, $dinners, $profiles, $history));
         $household = new Household($database);
         $lunchItems = new LunchItems($database);
         $lunches = new LunchPages(new LunchPlans($database, $lunchItems, $allergies), $lunchItems, $plans, $household, $allergies, $config);
-        $history = new MealHistory($database, $dinners);
         $adultLunches = new AdultLunchPages(new AdultLunches($database), $lunches, $plans, $history, $dinners, $allergies);
         $routes = [
             ...(new WeekPages($household, $plans, $dinners, $allergies, $config, $history, $lunches, $adultLunches))->routes(),

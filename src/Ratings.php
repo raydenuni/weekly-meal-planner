@@ -29,6 +29,16 @@ final readonly class Ratings
         ], $statement->fetchAll());
     }
 
+    /** @return array<int, array<string, Rating>> every rating, by profile id and then Meal::key() */
+    public function all(): array
+    {
+        $ratings = [];
+        foreach ($this->database->query('SELECT profile_id, meal_kind, meal_id, rating FROM ratings') as $row) {
+            $ratings[$row['profile_id']][MealKind::from($row['meal_kind'])->key((int) $row['meal_id'])] = Rating::from($row['rating']);
+        }
+        return $ratings;
+    }
+
     /** The meal must exist. A null rating clears it. */
     public function set(MealKind $kind, int $mealId, int $profileId, ?Rating $rating): void
     {

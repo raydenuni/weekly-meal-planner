@@ -30,7 +30,9 @@ const summary = (day, isLunch) => {
         return 'The dinners were rerolled.';
     }
     const meal = day.querySelector('.dinner')?.textContent.trim() ?? 'No dinner';
-    return `${day.querySelector('h2').textContent.trim()}: ${meal}${day.querySelector('.pinned') ? ', pinned' : ''}.`;
+    const reason = day.querySelector('.reason');
+    return `${day.querySelector('h2').textContent.trim()}: ${meal}${day.querySelector('.pinned') ? ', pinned' : ''}.`
+        + (reason ? ` ${reason.textContent}.` : '');
 };
 
 plan.addEventListener('submit', async (event) => {
