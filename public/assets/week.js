@@ -6,14 +6,28 @@ const plan = document.getElementById('plan');
 const announcement = document.getElementById('plan-status');
 let busy = false;
 
+// What to read out after a change to a kids' lunch.
+const lunchSummary = (day) => {
+    const lunch = day?.querySelector('.lunch');
+    if (!lunch) {
+        return 'The lunches were rerolled.';
+    }
+    const parts = [...lunch.querySelectorAll('dd')].map((part) => part.textContent.trim());
+    const pinned = lunch.querySelector('.lunch-pinned') ? ', pinned' : '';
+    return `${day.querySelector('h2').textContent.trim()}, lunch: ${parts.join(', ')}${pinned}.`;
+};
+
 // What to read out: why nothing happened, or else what the day now holds.
-const summary = (day) => {
+const summary = (day, isLunch) => {
     const note = plan.querySelector('.note');
     if (note) {
         return note.textContent;
     }
+    if (isLunch) {
+        return lunchSummary(day);
+    }
     if (!day) {
-        return 'The week was rerolled.';
+        return 'The dinners were rerolled.';
     }
     const meal = day.querySelector('.dinner')?.textContent.trim() ?? 'No dinner';
     return `${day.querySelector('h2').textContent.trim()}: ${meal}${day.querySelector('.pinned') ? ', pinned' : ''}.`;
@@ -34,6 +48,7 @@ plan.addEventListener('submit', async (event) => {
     plan.querySelector('.save-problem')?.remove();
     const dayId = form.closest('li')?.id;
     const buttonId = event.submitter?.id;
+    const isLunch = form.getAttribute('action').includes('/lunches/');
 
     try {
         const response = await fetch(form.getAttribute('action'), {
@@ -50,8 +65,8 @@ plan.addEventListener('submit', async (event) => {
         plan.replaceChildren(...saved.childNodes);
         const day = dayId ? document.getElementById(dayId) : null;
         // Keep the keyboard where it was, or as near as there is still a button.
-        (document.getElementById(buttonId) ?? day?.querySelector('button'))?.focus();
-        announcement.textContent = summary(day);
+        (document.getElementById(buttonId) ?? day?.querySelector(isLunch ? '.lunch button' : 'button'))?.focus();
+        announcement.textContent = summary(day, isLunch);
     } catch {
         const problem = document.createElement('p');
         problem.className = 'problem save-problem';

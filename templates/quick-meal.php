@@ -9,13 +9,7 @@
 
             <h2>Ingredients</h2>
             <p class="hint">Amounts are kept exactly as you write them, such as "2" or "a big handful". Leave one empty if there's no amount.</p>
-            <div class="ingredient-row ingredient-heading" aria-hidden="true"><span>Ingredient</span><span>Amount</span></div>
-<?php foreach ($rows as $row): ?>
-            <div class="ingredient-row">
-                <input name="ingredient_name[]" value="<?= $e($row['name']) ?>" maxlength="100" autocomplete="off" aria-label="Ingredient">
-                <input name="ingredient_amount[]" value="<?= $e($row['amount']) ?>" maxlength="100" autocomplete="off" aria-label="Amount">
-            </div>
-<?php endforeach ?>
+<?php require __DIR__ . '/ingredient-rows.php' ?>
             <div class="form-actions">
                 <button>Save</button>
                 <button class="quiet" name="more" value="1" formnovalidate>Add more ingredients</button>

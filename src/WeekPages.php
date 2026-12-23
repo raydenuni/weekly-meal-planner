@@ -16,6 +16,7 @@ final readonly class WeekPages
         private Meals $meals,
         private Allergies $allergies,
         private Config $config,
+        private LunchPages $lunches,
     ) {
     }
 
@@ -168,10 +169,24 @@ final readonly class WeekPages
         if ($week->key() !== $date) {
             return Response::redirect($week->path());
         }
-        return $this->show($week, $current, PlanNote::tryFrom($request->query('note')), $request->query('day'));
+        return $this->show(
+            $week,
+            $current,
+            PlanNote::tryFrom($request->query('note')),
+            $request->query('day'),
+            $request->query('lunch_note'),
+            $request->query('lunch_day'),
+        );
     }
 
-    private function show(Week $week, Week $current, ?PlanNote $note = null, string $noteDay = ''): Response
+    private function show(
+        Week $week,
+        Week $current,
+        ?PlanNote $note = null,
+        string $noteDay = '',
+        string $lunchNote = '',
+        string $lunchDay = '',
+    ): Response
     {
         $isNext = $week->is($current->next());
         if ($isNext) {
@@ -210,6 +225,7 @@ final readonly class WeekPages
             'isCurrent' => $week->is($current),
             'current' => $current,
             'days' => $days,
+            'lunches' => $days === [] ? null : $this->lunches->onWeekPage($week, $current, $lunchNote, $lunchDay),
             'changeable' => $days !== [] && ($isNext || $week->is($current)),
             'weekState' => WeekPlans::weekState($states),
             // A note about one day is shown there instead.

@@ -16,6 +16,17 @@
 <?php if ($unsafe): ?>
         <p class="problem">Allergy warning for <?= $e(implode(', ', $unsafe)) ?>. See below.</p>
 <?php endif ?>
+<?php if ($lunches !== null): ?>
+<?php if ($lunches['note'] !== null): ?>
+        <p class="note"><?= $e($lunches['note']) ?></p>
+<?php endif ?>
+<?php if ($lunches['unsafe']): ?>
+        <p class="problem">Allergy warning for lunch on <?= $e(implode(', ', $lunches['unsafe'])) ?>. See below.</p>
+<?php endif ?>
+<?php if ($lunches['missing']): ?>
+        <p>Part of each lunch can't be suggested: <?= implode(', and ', $lunches['missing']) ?>. You can add to the <a href="/lunch-items">lunch items</a><?= $lunches['isNext'] ? ', then open this page again' : '' ?>.</p>
+<?php endif ?>
+<?php endif ?>
 <?php if (!$days): ?>
         <p>There's no plan for this week. Plans are made for the week ahead.</p>
 <?php elseif (in_array(null, array_column($days, 'meal'), true)): ?>
@@ -71,6 +82,9 @@
                     <a href="<?= $action ?>" aria-label="Change <?= $name ?>'s dinner">Change</a>
                 </div>
 <?php endif ?>
+<?php if (isset($lunches['days'][$key])): ?>
+<?php require __DIR__ . '/week-lunch.php' ?>
+<?php endif ?>
             </li>
 <?php endforeach ?>
         </ol>
@@ -78,9 +92,16 @@
         <script src="/assets/week.js" defer></script>
         <form method="post" action="<?= $week->path() ?>/reroll" class="plan-action reroll-week">
             <input type="hidden" name="seen" value="<?= $weekState ?>">
-            <button id="reroll-week">Reroll <?= $isCurrent ? 'unpinned days from today' : 'all unpinned days' ?></button>
+            <button id="reroll-week">Reroll <?= $isCurrent ? 'unpinned dinners from today' : 'all unpinned dinners' ?></button>
         </form>
 <?php endif ?>
+<?php if ($lunches['changeable']): ?>
+        <form method="post" action="<?= $week->path() ?>/lunches/reroll" class="plan-action reroll-week">
+            <input type="hidden" name="seen" value="<?= $lunches['weekState'] ?>">
+            <button class="quiet" id="reroll-lunches">Reroll <?= $isCurrent ? 'unpinned lunches from today' : 'all unpinned lunches' ?></button>
+        </form>
+<?php endif ?>
+        <p><a href="/lunch-items">Kids' lunch items</a></p>
         <p class="hint">The app compares ingredients with everyone's allergies, but it can miss something. Always check the labels for allergens.</p>
 <?php endif ?>
         </div>
