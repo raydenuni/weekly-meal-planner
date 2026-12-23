@@ -36,7 +36,7 @@ final readonly class WeekPages
                 $week, $day, $request->field('pinned') === '1', $request->field('seen'),
             )),
             'POST /weeks/{date}/days/{date}/reroll' => $this->dayChange(fn (Request $request, Week $week, string $day) => $this->plans->reroll(
-                $week, $day, $request->field('seen'), $this->config->random(), $this->config->now(),
+                $week, $day, $request->field('seen'), $this->config->random(), $this->config->now(), $this->today(),
             )),
             'POST /weeks/{date}/days/{date}/choose' => $this->dayChange(fn (Request $request, Week $week, string $day) => $this->plans->choose(
                 $week, $day, $request->field('meal'), $request->field('seen'),
@@ -46,7 +46,7 @@ final readonly class WeekPages
             )),
             'POST /weeks/{date}/days/{date}/mark' => $this->dayChange(fn (Request $request, Week $week, string $day) => $this->plans->mark(
                 $week, $day, DayKind::tryFrom($request->field('kind')) ?? throw new NotFound('No such kind of day.'),
-                $request->field('seen'), $this->config->random(), $this->history->lastEaten($this->today()),
+                $request->field('seen'), $this->config->random(), $this->today(),
             )),
             'POST /weeks/{date}/days/{date}/move' => fn (Request $request, string $monday, string $day) => $this->inTimeZone(fn (Week $current) => $this->move($request, $monday, $day, $current)),
             ...(new HistoryPages($this->household, $this->plans, $this->history, $this->meals, $this->config))->routes(),
@@ -81,7 +81,7 @@ final readonly class WeekPages
         }
         // Days of this week that have gone by are left alone.
         $from = $week->is($current) ? $this->today() : $week->key();
-        $note = $this->plans->rerollWeek($week, $request->field('seen'), $from, $this->config->random(), $this->config->now());
+        $note = $this->plans->rerollWeek($week, $request->field('seen'), $from, $this->config->random(), $this->config->now(), $this->today());
         return self::back($week, $note);
     }
 
@@ -200,7 +200,7 @@ final readonly class WeekPages
     {
         $isNext = $week->is($current->next());
         if ($isNext) {
-            $this->plans->draft($week, $this->config->random(), $this->history->lastEaten($this->today()));
+            $this->plans->draft($week, $this->config->random(), $this->today());
         }
         $saved = $this->plans->days($week);
         if ($saved === null && !$week->is($current)) {
@@ -210,7 +210,7 @@ final readonly class WeekPages
         $days = [];
         $states = [];
         foreach ($saved === null ? [] : $week->days() as $key => $date) {
-            ['kind' => $kind, 'meal' => $meal, 'pinned' => $pinned, 'side' => $side] = $saved[$key] ?? self::NOTHING;
+            ['kind' => $kind, 'meal' => $meal, 'pinned' => $pinned, 'side' => $side, 'reason' => $reason] = $saved[$key] ?? self::NOTHING;
             $states[] = $state = self::stateOf($saved[$key] ?? self::NOTHING);
             $days[] = [
                 'key' => $key,
@@ -221,6 +221,7 @@ final readonly class WeekPages
                 'date' => $date->format('j F'),
                 'kind' => $kind,
                 'meal' => $meal,
+                'reason' => $reason,
                 // Checked now, because an allergy or a meal may have changed since the plan was made.
                 'allergens' => $meal === null ? [] : $this->allergies->in($meal->foods),
                 'side' => $this->withWarnings($side),
@@ -256,9 +257,9 @@ final readonly class WeekPages
     }
 
     /** A day that the plan has nothing saved for. */
-    private const NOTHING = ['kind' => DayKind::Meal, 'meal' => null, 'pinned' => false, 'side' => null];
+    private const NOTHING = ['kind' => DayKind::Meal, 'meal' => null, 'pinned' => false, 'side' => null, 'reason' => null];
 
-    /** @param array{kind: DayKind, meal: ?Meal, pinned: bool, side: ?Meal} $day as WeekPlans::days() gives it */
+    /** @param array{kind: DayKind, meal: ?Meal, pinned: bool, side: ?Meal, reason: ?string} $day as WeekPlans::days() gives it */
     private static function stateOf(array $day): string
     {
         return WeekPlans::dayState($day['kind'], $day['meal']?->key(), $day['pinned'], $day['side']?->id);

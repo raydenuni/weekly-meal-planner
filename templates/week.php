@@ -51,6 +51,10 @@
                 <p class="no-dinner">No dinner suggested</p>
 <?php else: ?>
                 <p class="dinner"><a href="<?= $meal->path() ?>"><?= $e($meal->name) ?></a></p>
+<?php // Only while choosing, and not beside a warning, which matters more. ?>
+<?php if ($entry['reason'] !== null && $changeable && !$allergens): ?>
+                <p class="reason"><?= $e($entry['reason']) ?></p>
+<?php endif ?>
 <?php foreach ($allergens as $allergen): ?>
                 <p class="problem">May not be safe for <?= $e($allergen['person']) ?>: allergic to <?= $e($allergen['allergy']) ?>. Check <?= $e(implode(', ', $allergen['foods'])) ?>.</p>
 <?php endforeach ?>

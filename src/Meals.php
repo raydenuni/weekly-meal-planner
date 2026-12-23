@@ -62,7 +62,7 @@ final readonly class Meals
         // "Cheese pizza" may only list "frozen pizza", so the name counts too. A recipe's name doesn't, because
         // it can be about an ingredient that was swapped.
         $foods = [['name' => $quickMeal['name'], 'amount' => null], ...$quickMeal['ingredients']];
-        return new Meal(MealKind::QuickMeal, $quickMeal['id'], $quickMeal['name'], $foods, gone: $quickMeal['retired']);
+        return new Meal(MealKind::QuickMeal, $quickMeal['id'], $quickMeal['name'], $foods, gone: $quickMeal['retired'], quick: true);
     }
 
     /** @param array<string, mixed> $recipe as Recipes gives it */
@@ -80,6 +80,7 @@ final readonly class Meals
             $foods,
             $recipe['reviewed'],
             $recipe['removed'],
+            $recipe['quick'],
         );
     }
 }
